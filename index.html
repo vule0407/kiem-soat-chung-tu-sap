@@ -67,7 +67,6 @@
     .dept-pill-btn.active { background: var(--ddc-navy); border-color: var(--ddc-navy); color: #fff; }
     .dept-pill-btn .count-tag { display: block; font-size: 0.74rem; font-weight: 800; }
 
-    /* THẺ 2 NHIỆM VỤ SCAN TRONG NGĂN KIỂM SOÁT */
     .scan-mission-card {
       border-radius: 11px;
       padding: 9px 11px;
@@ -104,7 +103,7 @@
     .ctrl-doc-card.done { background: #f0fdf4; border-color: #bbf7d0; }
     .ctrl-doc-card.cancelled { background: #f8fafc; border-color: #cbd5e1; opacity: 0.78; }
 
-    /* MÀN HÌNH CAMERA QUÉT TỰ ĐỘNG FULLSCREEN */
+    /* MÀN HÌNH CAMERA QUÉT FULLSCREEN - CHẶN BUNG PLAYER GỐC IOS */
     .live-cam-overlay {
       position: fixed;
       inset: 0;
@@ -139,13 +138,22 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      pointer-events: none;
     }
+    /* Ẩn hoàn toàn thanh điều khiển video mặc định của WebKit/iOS */
+    .live-cam-viewport video::-webkit-media-controls,
+    .live-cam-viewport video::-webkit-media-controls-enclosure,
+    .live-cam-viewport video::-webkit-media-controls-start-playback-button {
+      display: none !important;
+      -webkit-appearance: none !important;
+    }
+
     .cam-guide-frame {
       position: absolute;
-      width: 88%;
-      max-width: 520px;
-      height: 52%;
-      border: 3px solid rgba(255, 255, 255, 0.75);
+      width: 90%;
+      max-width: 540px;
+      height: 54%;
+      border: 3px solid rgba(255, 255, 255, 0.85);
       border-radius: 16px;
       box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
       pointer-events: none;
@@ -172,22 +180,44 @@
 
     .cam-status-pill {
       position: absolute;
-      top: 16px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       color: #fff;
       padding: 8px 16px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       white-space: nowrap;
       border: 1px solid rgba(255,255,255,0.22);
       z-index: 12;
+      max-width: 94vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+
+    /* THANH TIẾN TRÌNH KHÓA NÉT TRONG KHUNG */
+    .cam-lock-progress-wrap {
+      position: absolute;
+      bottom: -14px;
+      left: 15%;
+      right: 15%;
+      height: 6px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .cam-lock-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #f59e0b;
+      transition: width 0.12s linear;
+    }
+
     .live-cam-bottombar {
-      padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
-      background: rgba(15, 23, 42, 0.96);
+      padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(15, 23, 42, 0.97);
       color: #fff;
       z-index: 10;
     }
@@ -198,6 +228,23 @@
       padding-bottom: 8px;
       min-height: 36px;
     }
+    .btn-shutter-circle {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #38bdf8;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ddc-navy);
+      font-size: 1.45rem;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .btn-shutter-circle:active { transform: scale(0.92); }
+    .btn-shutter-circle:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .ocr-scroll-box { max-height: clamp(190px, 34dvh, 420px); overflow-y: scroll; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
     .ocr-chk-lg { width: 22px; height: 22px; cursor: pointer; }
@@ -357,8 +404,8 @@
           </button>
           <label class="btn btn-sm fw-bold text-primary bg-white border border-primary mb-0 d-flex align-items-center justify-content-center gap-1"
             style="border-radius: 8px; cursor: pointer; min-height: 38px; font-size: 0.73rem;">
-            <i class="bi bi-images"></i>
-            <span>Tải ảnh</span>
+            <i class="bi bi-camera-fill"></i>
+            <span>Chụp / Ảnh</span>
             <input type="file" id="ocrMultiInput" accept="image/*" multiple class="d-none" onchange="handleOcrBatchUpload(event, false)">
           </label>
         </div>
@@ -380,8 +427,8 @@
           </button>
           <label class="btn btn-sm fw-bold text-success bg-white border border-success mb-0 d-flex align-items-center justify-content-center gap-1"
             style="border-radius: 8px; cursor: pointer; min-height: 38px; font-size: 0.73rem;">
-            <i class="bi bi-cloud-arrow-up-fill"></i>
-            <span>Tải ảnh</span>
+            <i class="bi bi-camera-fill"></i>
+            <span>Chụp / Ảnh</span>
             <input type="file" id="ocrAutoDoneInput" accept="image/*" multiple class="d-none" onchange="handleOcrBatchUpload(event, true)">
           </label>
         </div>
@@ -392,7 +439,7 @@
         <span id="ocrLoadingText">Đang trích xuất số phiếu từ ảnh...</span>
       </div>
 
-      <!-- BẢNG KẾT QUẢ CỦA NHIỆM VỤ 1 (CLICK VÀO PHIẾU ĐỂ XEM ẢNH VỪA CHỤP/TẢI) -->
+      <!-- BẢNG KẾT QUẢ CỦA NHIỆM VỤ 1 -->
       <div id="ocrResultWrapper" class="d-none mt-2 p-2 rounded-3 border border-primary bg-light flex-column">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <span class="fw-bold text-primary" style="font-size: 0.74rem;">
@@ -519,7 +566,7 @@
   </main>
 </div>
 
-<!-- OVERLAY CAMERA QUÉT TỰ ĐỘNG REAL-TIME -->
+<!-- OVERLAY CAMERA QUÉT TỰ ĐỘNG REAL-TIME (CHỐNG BUNG PLAYER IOS & KHÓA NÉT CHÍNH XÁC) -->
 <div id="liveCamOverlay" class="live-cam-overlay">
   <div id="liveCamTopbar" class="live-cam-topbar mode-auto">
     <div>
@@ -533,22 +580,32 @@
   </div>
 
   <div class="live-cam-viewport">
-    <video id="liveCamVideo" autoplay playsinline muted></video>
+    <!-- Thuộc tính playsinline + webkit-playsinline + muted ngăn iOS bung trình phát video toàn màn hình -->
+    <video id="liveCamVideo" autoplay playsinline webkit-playsinline muted disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video>
     <div id="camStatusPill" class="cam-status-pill">Đưa tờ phiếu vào khung hình...</div>
     <div id="camGuideFrame" class="cam-guide-frame scanning">
       <div class="cam-laser-line"></div>
+      <div class="cam-lock-progress-wrap">
+        <div id="camLockProgressBar" class="cam-lock-progress-bar"></div>
+      </div>
     </div>
   </div>
 
   <div class="live-cam-bottombar">
-    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.76rem;">
-      <span id="camFooterHint" class="text-info fw-semibold"><i class="bi bi-check2-circle me-1"></i>Đã quét trong phiên (Bấm chip để xem ảnh):</span>
-      <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="manualForceCaptureFrame()">
-        <i class="bi bi-camera me-1"></i>Quét ngay lập tức
-      </button>
+    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.75rem;">
+      <span id="camFooterHint" class="text-info fw-semibold"><i class="bi bi-check2-circle me-1"></i>Đã quét (Bấm chip để xem ảnh):</span>
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="chkAutoCaptureToggle" checked onchange="toggleAutoCaptureMode()">
+        <label class="form-check-label text-warning fw-semibold" for="chkAutoCaptureToggle" style="font-size: 0.72rem;">Tự động bắt nét</label>
+      </div>
     </div>
-    <div id="camRecentChips" class="cam-recent-chips">
-      <span class="text-muted small">Giữ yên tờ phiếu 0.5 giây trước camera để tự nhận diện...</span>
+    <div id="camRecentChips" class="cam-recent-chips mb-2">
+      <span class="text-muted small">Căn tờ phiếu nằm gọn trong khung và giữ yên 1.2 giây...</span>
+    </div>
+    <div class="d-flex justify-content-center align-items-center gap-3">
+      <button id="btnManualShutter" type="button" class="btn-shutter-circle" onclick="manualForceCaptureFrame()" title="Chụp & quét ngay">
+        <i class="bi bi-camera-fill"></i>
+      </button>
     </div>
   </div>
 </div>
@@ -674,9 +731,6 @@
     backdrop.classList.toggle('show', isMobileViewport() && activeLeftTask !== 'NONE');
   }
 
-  /* ==========================================================================
-     XEM ẢNH LOCAL NGAY SAU KHI SCAN (TRƯỚC KHI LƯU DRIVE)
-     ========================================================================== */
   function openLocalImagePreview(dataUrl, titleText, subText) {
     if (!dataUrl) {
       showToast('Không có dữ liệu ảnh cho phiếu này!', false);
@@ -713,7 +767,7 @@
   }
 
   /* ==========================================================================
-     CAMERA QUÉT TỰ ĐỘNG 2 CHẾ ĐỘ
+     CAMERA QUÉT TỰ ĐỘNG - CHỐNG BUNG PLAYER IOS & KHÓA NÉT CHỐNG NHÒE
      ========================================================================== */
   let currentCamMode = 'AUTO_COMPLETE';
   let liveStream = null;
@@ -723,10 +777,29 @@
   let waitingForNewPaper = false;
   let isRequestInFlight = false;
   let torchEnabled = false;
+  let camWarmupUntil = 0;
+  let autoCaptureEnabled = true;
+
+  const REQUIRED_STABLE_FRAMES = 9; // ~1.25 giây giữ yên để lấy nét quang học iPhone
   const thumbCanvas = document.createElement('canvas');
-  thumbCanvas.width = 64;
-  thumbCanvas.height = 48;
+  thumbCanvas.width = 80;
+  thumbCanvas.height = 60;
   const thumbCtx = thumbCanvas.getContext('2d', { willReadFrequently: true });
+
+  function toggleAutoCaptureMode() {
+    autoCaptureEnabled = document.getElementById('chkAutoCaptureToggle').checked;
+    stableFramesCount = 0;
+    updateLockProgressUI(0);
+    updateCamStatusUI(
+      autoCaptureEnabled ? 'Căn phiếu vào khung và giữ yên 1.2s...' : 'Chế độ chụp tay: Bấm nút tròn trắng để quét',
+      'scanning'
+    );
+  }
+
+  function updateLockProgressUI(percent) {
+    const bar = document.getElementById('camLockProgressBar');
+    if (bar) bar.style.width = Math.min(100, Math.max(0, percent)) + '%';
+  }
 
   function playScanFeedback(type) {
     try {
@@ -759,7 +832,7 @@
     if (currentCamMode === 'EXTRACT') {
       topbar.className = 'live-cam-topbar mode-extract';
       titleEl.innerHTML = '<i class="bi bi-file-earmark-text-fill text-info me-1"></i> NHIỆM VỤ 1: TRÍCH XUẤT SỐ PHIẾU';
-      subEl.innerHTML = 'Đã trích xuất: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu Nhập/Xuất (Lưu vào bảng duyệt)';
+      subEl.innerHTML = 'Đã trích xuất: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu Nhập/Xuất';
     } else {
       topbar.className = 'live-cam-topbar mode-auto';
       titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: TRUY XUẤT TỰ TÍCH XONG';
@@ -782,17 +855,32 @@
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast('Trình duyệt không hỗ trợ Camera trực tiếp. Hãy mở trang qua link HTTPS!', false);
+      showToast('Trình duyệt không hỗ trợ Camera trực tiếp. Hãy mở trang bằng Safari hoặc Chrome!', false);
       return;
     }
 
     try {
+      // Hiển thị overlay trước khi gán stream để iOS WebKit nhận diện thẻ video đang nằm inline trong viewport
+      document.getElementById('liveCamOverlay').classList.add('active');
+
       liveStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
         audio: false
       });
 
       const video = document.getElementById('liveCamVideo');
+      // Ép chặt chế độ inline trên iOS Safari & Zalo WebView
+      video.playsInline = true;
+      video.muted = true;
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.setAttribute('muted', 'true');
+      video.removeAttribute('controls');
+
       video.srcObject = liveStream;
       await video.play();
 
@@ -804,14 +892,16 @@
       stableFramesCount = 0;
       waitingForNewPaper = false;
       isRequestInFlight = false;
+      camWarmupUntil = Date.now() + 1400; // Bỏ qua 1.4s đầu để người dùng kịp đưa phiếu vào khung
+      updateLockProgressUI(0);
       document.getElementById('camRecentChips').innerHTML = '';
       refreshCamHeaderCounts();
-      updateCamStatusUI('Đưa tờ phiếu vào khung hình...', 'scanning');
-      document.getElementById('liveCamOverlay').classList.add('active');
+      updateCamStatusUI('Đưa tờ phiếu vào giữa khung hình...', 'scanning');
 
-      camScanTimer = setInterval(analyzeCameraMotionLoop, 120);
+      camScanTimer = setInterval(analyzeCameraMotionLoop, 140);
     } catch (err) {
-      showToast('Không thể mở Camera (' + err.message + '). Vui lòng cấp quyền Camera trên trình duyệt!', false);
+      document.getElementById('liveCamOverlay').classList.remove('active');
+      showToast('Không thể mở Camera (' + err.message + '). Hãy mở link bằng Safari!', false);
     }
   }
 
@@ -821,6 +911,8 @@
       liveStream.getTracks().forEach(function(t) { t.stop(); });
       liveStream = null;
     }
+    const video = document.getElementById('liveCamVideo');
+    if (video) video.srcObject = null;
     torchEnabled = false;
     document.getElementById('liveCamOverlay').classList.remove('active');
 
@@ -842,49 +934,94 @@
     } catch (e) {}
   }
 
-  function computeFrameDiffScore(video) {
+  // Tính đồng thời độ rung chuyển động VÀ độ sắc nét cạnh chữ trong vùng khung giữa
+  function evaluateFrameQuality(video) {
     thumbCtx.drawImage(video, 0, 0, thumbCanvas.width, thumbCanvas.height);
-    const data = thumbCtx.getImageData(0, 0, thumbCanvas.width, thumbCanvas.height).data;
-    const gray = new Uint8Array(thumbCanvas.width * thumbCanvas.height);
-    let diffSum = 0;
+    const w = thumbCanvas.width;
+    const h = thumbCanvas.height;
+    const data = thumbCtx.getImageData(0, 0, w, h).data;
+    const gray = new Uint8Array(w * h);
 
-    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-      const g = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
-      gray[p] = g;
-      if (prevThumbGray) diffSum += Math.abs(g - prevThumbGray[p]);
+    let diffSum = 0;
+    let centerPixels = 0;
+    const xStart = Math.floor(w * 0.1), xEnd = Math.floor(w * 0.9);
+    const yStart = Math.floor(h * 0.15), yEnd = Math.floor(h * 0.85);
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        const i = p * 4;
+        const g = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+        gray[p] = g;
+        if (prevThumbGray && x >= xStart && x <= xEnd && y >= yStart && y <= yEnd) {
+          diffSum += Math.abs(g - prevThumbGray[p]);
+          centerPixels++;
+        }
+      }
     }
+
+    // Đo độ tương phản biên chữ (Laplacian edge energy) ở vùng trung tâm khung
+    let edgeSum = 0;
+    for (let y = yStart + 1; y < yEnd - 1; y++) {
+      for (let x = xStart + 1; x < xEnd - 1; x++) {
+        const p = y * w + x;
+        const lap = Math.abs(4 * gray[p] - gray[p - 1] - gray[p + 1] - gray[p - w] - gray[p + w]);
+        edgeSum += lap;
+      }
+    }
+
     const isFirst = !prevThumbGray;
     prevThumbGray = gray;
-    return isFirst ? 999 : (diffSum / gray.length);
+    const motionScore = isFirst ? 999 : (diffSum / Math.max(1, centerPixels));
+    const sharpnessScore = edgeSum / Math.max(1, centerPixels);
+    return { motionScore: motionScore, sharpnessScore: sharpnessScore };
   }
 
   function analyzeCameraMotionLoop() {
     const video = document.getElementById('liveCamVideo');
-    if (!video || video.readyState < 2 || isRequestInFlight) return;
+    const shutterBtn = document.getElementById('btnManualShutter');
+    if (shutterBtn) shutterBtn.disabled = isRequestInFlight;
 
-    const diffScore = computeFrameDiffScore(video);
+    if (!video || video.readyState < 2 || isRequestInFlight) return;
+    if (Date.now() < camWarmupUntil) return;
+
+    const quality = evaluateFrameQuality(video);
 
     if (waitingForNewPaper) {
-      if (diffScore > 18) {
+      updateLockProgressUI(0);
+      if (quality.motionScore > 16) {
         waitingForNewPaper = false;
         stableFramesCount = 0;
-        updateCamStatusUI('Đã phát hiện tờ mới — Giữ yên 0.5s...', 'locking');
+        updateCamStatusUI('Đã thấy tờ mới — Căn gọn & giữ yên...', 'locking');
       }
       return;
     }
 
-    if (diffScore < 4.5) {
+    if (!autoCaptureEnabled) {
+      updateLockProgressUI(0);
+      return;
+    }
+
+    // Yêu cầu khung hình vừa đứng yên (motion < 3.6) vừa có chi tiết văn bản sắc nét (sharpness > 11)
+    if (quality.motionScore < 3.6 && quality.sharpnessScore > 11) {
       stableFramesCount++;
-      if (stableFramesCount === 2) {
-        updateCamStatusUI('Đang khóa nét phiếu...', 'locking');
-      }
-      if (stableFramesCount >= 4) {
+      const pct = Math.round((stableFramesCount / REQUIRED_STABLE_FRAMES) * 100);
+      updateLockProgressUI(pct);
+      updateCamStatusUI('Đang khóa nét... ' + pct + '% (Giữ yên tay)', 'locking');
+
+      if (stableFramesCount >= REQUIRED_STABLE_FRAMES) {
         stableFramesCount = 0;
+        updateLockProgressUI(100);
         captureAndProcessFrame(video);
       }
     } else {
       stableFramesCount = 0;
-      updateCamStatusUI('Đưa tờ phiếu vào khung hình...', 'scanning');
+      updateLockProgressUI(0);
+      if (quality.sharpnessScore <= 11) {
+        updateCamStatusUI('Chưa rõ chữ / chưa có phiếu trong khung...', 'scanning');
+      } else {
+        updateCamStatusUI('Giữ yên tờ phiếu trong khung 1.2 giây...', 'scanning');
+      }
     }
   }
 
@@ -892,6 +1029,8 @@
     const video = document.getElementById('liveCamVideo');
     if (video && video.readyState >= 2 && !isRequestInFlight) {
       waitingForNewPaper = false;
+      stableFramesCount = 0;
+      updateLockProgressUI(100);
       captureAndProcessFrame(video);
     }
   }
@@ -906,18 +1045,21 @@
 
   async function captureAndProcessFrame(video) {
     isRequestInFlight = true;
-    updateCamStatusUI(currentCamMode === 'EXTRACT' ? 'Đang trích xuất số phiếu...' : 'Đang đối soát & tích hoàn thành...', 'locking');
+    const shutterBtn = document.getElementById('btnManualShutter');
+    if (shutterBtn) shutterBtn.disabled = true;
+
+    updateCamStatusUI(currentCamMode === 'EXTRACT' ? 'Đang đọc số phiếu trên ảnh...' : 'Đang đối soát & tích hoàn thành...', 'locking');
 
     const capCanvas = document.createElement('canvas');
-    const MAX_W = 1400;
+    const MAX_W = 1600;
     const scale = video.videoWidth > MAX_W ? (MAX_W / video.videoWidth) : 1;
     capCanvas.width = Math.round(video.videoWidth * scale);
     capCanvas.height = Math.round(video.videoHeight * scale);
 
     const ctx = capCanvas.getContext('2d');
-    ctx.filter = 'contrast(1.18) brightness(1.03)';
+    ctx.filter = 'contrast(1.2) brightness(1.03)';
     ctx.drawImage(video, 0, 0, capCanvas.width, capCanvas.height);
-    const fullDataUrl = capCanvas.toDataURL('image/jpeg', 0.86);
+    const fullDataUrl = capCanvas.toDataURL('image/jpeg', 0.88);
     const base64Data = fullDataUrl.split(',')[1];
 
     try {
@@ -948,10 +1090,11 @@
             addedLabels.push(d.soPhieu + ' (' + (loai.includes('Nhập') ? 'Nhập' : 'Xuất') + ')');
           });
           refreshCamHeaderCounts();
-          updateCamStatusUI('TRÍCH XUẤT: ' + addedLabels.join(', '), 'success');
+          updateCamStatusUI('ĐÃ ĐỌC: ' + addedLabels.join(', ') + ' • Đưa tờ tiếp theo', 'success');
           prependCamChip(addedLabels.join(', '), 'bg-primary', fullDataUrl);
         } else {
-          updateCamStatusUI('Chưa thấy mã phiếu (49.../50...) — Di chuyển gần hơn', 'scanning');
+          playScanFeedback('ERROR');
+          updateCamStatusUI('Chưa đọc được số phiếu (49.../50...) — Căn lại & bấm nút chụp', 'warning');
         }
       } else {
         const selectedDate = document.getElementById('kpiDateSelect').value;
@@ -969,7 +1112,7 @@
             refreshCamHeaderCounts();
           }
           const docStr = res.matchedDocs.map(function(m) { return m.soPhieu; }).join(', ');
-          updateCamStatusUI('ĐÃ TÍCH HOÀN THÀNH: ' + docStr, 'success');
+          updateCamStatusUI('ĐÃ TÍCH XONG: ' + docStr + ' • Đưa tờ tiếp theo', 'success');
           prependCamChip(docStr + ' ✓', 'bg-success', fullDataUrl);
         } else if (res.status === 'ALREADY_DONE') {
           waitingForNewPaper = true;
@@ -986,13 +1129,16 @@
           waitingForNewPaper = true;
           updateCamStatusUI('Không khớp danh sách SAP: ' + (res.notFoundDocs || []).join(', '), 'warning');
         } else {
-          updateCamStatusUI('Chưa thấy mã phiếu (49.../50...) — Di chuyển gần hơn', 'scanning');
+          playScanFeedback('ERROR');
+          updateCamStatusUI('Chưa thấy mã phiếu (49.../50...) — Căn rõ & bấm nút chụp', 'warning');
         }
       }
     } catch (err) {
       updateCamStatusUI('Lỗi kết nối: ' + err.message, 'warning');
     } finally {
       isRequestInFlight = false;
+      updateLockProgressUI(0);
+      if (shutterBtn) shutterBtn.disabled = false;
     }
   }
 
