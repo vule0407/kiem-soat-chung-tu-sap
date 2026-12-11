@@ -402,14 +402,14 @@
       <!-- NHIỆM VỤ 1: EDGE-OCR QUÉT LIÊN TỤC & TỰ NẠP DANH SÁCH CHỜ -->
       <div class="scan-mission-card mission-extract">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-primary text-white">Trích xuất nhanh</span>
+          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Trích xuất nhanh</span>
           <span id="edgeEngineBadge" class="text-primary fw-bold" style="font-size: 0.66rem;">Edge-OCR ~0.2s/phiếu</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Quét Liên Tục Số Phiếu Nhập / Xuất</div>
         <div class="form-check form-switch mt-1 mb-0">
           <input class="form-check-input" type="checkbox" id="chkAutoQueueExtract" checked>
           <label class="form-check-label text-secondary fw-semibold" for="chkAutoQueueExtract" style="font-size: 0.69rem;">
-            Tự động nạp thẳng vào DS
+            Tự động nạp thẳng vào DS chờ thu hồi khi bấm Xong
           </label>
         </div>
         <div class="mission-actions-grid">
@@ -431,10 +431,10 @@
       <!-- NHIỆM VỤ 2: ĐỐI CHIẾU TOÀN CỤC MỌI NGÀY & TỰ ĐỘNG TÍCH + LƯU NGAY -->
       <div class="scan-mission-card mission-auto mb-1">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-success text-white">Tự tích & lưu ngay</span>
+          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Tự tích & lưu ngay</span>
           <span class="text-success fw-bold" style="font-size: 0.66rem;">Khớp mọi ngày đang chờ</span>
         </div>
-        <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Hoàn Thành</div>
+        <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Tích Hoàn Thành</div>
         <div class="mission-actions-grid">
           <button type="button" class="btn btn-sm fw-bold text-white d-flex align-items-center justify-content-center gap-1"
             style="background: linear-gradient(135deg, #059669, #047857); border-radius: 8px; min-height: 38px; font-size: 0.73rem;"
@@ -600,7 +600,7 @@
 
   <div class="live-cam-viewport">
     <video id="liveCamVideo" autoplay playsinline webkit-playsinline muted disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video>
-    <div id="camStatusPill" class="cam-status-pill">Đưa dòng Số phiếu vào khung...</div>
+    <div id="camStatusPill" class="cam-status-pill">Đưa dòng "Số phiếu (No.): 49..." vào khung...</div>
     <div id="camGuideFrame" class="cam-guide-frame scanning">
       <div class="cam-laser-line"></div>
     </div>
@@ -609,9 +609,10 @@
   <div class="live-cam-bottombar">
     <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.75rem;">
       <span id="camFooterHint" class="text-info fw-semibold"><i class="bi bi-123 me-1"></i>Đã xử lý (<span id="camSessionCount">0</span>):</span>
+      <span id="camSpeedBadge" class="badge bg-dark border border-secondary text-warning">Edge-OCR sẵn sàng</span>
     </div>
     <div id="camRecentChips" class="cam-recent-chips mb-2">
-      <span class="text-muted small">Lướt liên tục qua vùng số phiếu...</span>
+      <span class="text-muted small">Lướt liên tục qua vùng số phiếu (49.../50...) — tự tích & lưu ngay...</span>
     </div>
     <div class="d-flex justify-content-center align-items-center">
       <button id="btnManualShutter" type="button" class="btn-shutter-circle" onclick="manualForceCaptureFrame()" title="Quét ngay khung hiện tại">
@@ -661,6 +662,16 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxSllHjsTBoOt_fhzL3m-PjZk5_eQJfph83zYxcpDVCSK7-oOhrewnSJRqXzb9NcMnVfg/exec';
+
+  function setTextSafe(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.innerText = text;
+  }
+
+  function setHtmlSafe(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  }
 
   function callBackend(action, payload) {
     return new Promise(function(resolve, reject) {
@@ -721,8 +732,9 @@
   }
   function showToast(msg, isSuccess = true) {
     const toastEl = document.getElementById('liveToast');
+    if (!toastEl) return;
     toastEl.className = 'toast align-items-center border-0 shadow-lg ' + (isSuccess ? 'text-bg-success' : 'text-bg-danger');
-    document.getElementById('toastMessage').innerHTML = '<i class="bi ' + (isSuccess ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill') + ' me-2"></i>' + msg;
+    setHtmlSafe('toastMessage', '<i class="bi ' + (isSuccess ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill') + ' me-2"></i>' + msg);
     new bootstrap.Toast(toastEl, { delay: 3200 }).show();
   }
 
@@ -738,13 +750,13 @@
     const btnCtrl = document.getElementById('btnTaskControl');
     activeLeftTask = (!forceOpen && activeLeftTask === taskName) ? 'NONE' : taskName;
 
-    scanSb.classList.toggle('collapsed', activeLeftTask !== 'SCAN');
-    ctrlSb.classList.toggle('collapsed', activeLeftTask !== 'CONTROL');
-    btnScan.classList.toggle('active-scan', activeLeftTask === 'SCAN');
-    btnCtrl.classList.toggle('active-control', activeLeftTask === 'CONTROL');
+    if (scanSb) scanSb.classList.toggle('collapsed', activeLeftTask !== 'SCAN');
+    if (ctrlSb) ctrlSb.classList.toggle('collapsed', activeLeftTask !== 'CONTROL');
+    if (btnScan) btnScan.classList.toggle('active-scan', activeLeftTask === 'SCAN');
+    if (btnCtrl) btnCtrl.classList.toggle('active-control', activeLeftTask === 'CONTROL');
 
     const backdrop = document.getElementById('mobileDrawerBackdrop');
-    backdrop.classList.toggle('show', isMobileViewport() && activeLeftTask !== 'NONE');
+    if (backdrop) backdrop.classList.toggle('show', isMobileViewport() && activeLeftTask !== 'NONE');
   }
 
   /* ==========================================================================
@@ -767,8 +779,7 @@
           tessedit_pageseg_mode: '6'
         });
         edgeOcrWorker = worker;
-        const badge = document.getElementById('edgeEngineBadge');
-        if (badge) badge.innerText = 'Edge-OCR Sẵn Sàng (0ms mạng)';
+        setTextSafe('edgeEngineBadge', 'Edge-OCR Sẵn Sàng (0ms mạng)');
         return worker;
       } catch (e) {
         return null;
@@ -867,7 +878,8 @@
       if (updatedList) {
         allControlDocs = updatedList;
         renderControlCards();
-        if (document.getElementById('liveCamOverlay').classList.contains('active')) {
+        const overlay = document.getElementById('liveCamOverlay');
+        if (overlay && overlay.classList.contains('active')) {
           refreshCamHeaderCounts();
         }
       }
@@ -919,31 +931,34 @@
 
   function updateCamStatusUI(text, frameState, pillVariant) {
     const pill = document.getElementById('camStatusPill');
-    pill.innerText = text;
-    pill.className = 'cam-status-pill' + (pillVariant ? (' pill-' + pillVariant) : '');
+    if (pill) {
+      pill.innerText = text;
+      pill.className = 'cam-status-pill' + (pillVariant ? (' pill-' + pillVariant) : '');
+    }
     const frame = document.getElementById('camGuideFrame');
-    frame.className = 'cam-guide-frame ' + (frameState || 'scanning');
+    if (frame) {
+      frame.className = 'cam-guide-frame ' + (frameState || 'scanning');
+    }
   }
 
   function refreshCamHeaderCounts() {
-    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
+    const dateEl = document.getElementById('kpiDateSelect');
+    const selectedDate = (dateEl && dateEl.value) ? dateEl.value : getTodayDDMMYYYY();
     const topbar = document.getElementById('liveCamTopbar');
-    const titleEl = document.getElementById('camModeTitle');
-    const subEl = document.getElementById('camModeSubtitle');
 
     if (currentCamMode === 'EXTRACT') {
-      topbar.className = 'live-cam-topbar mode-extract';
-      titleEl.innerHTML = '<i class="bi bi-lightning-charge-fill text-warning me-1"></i> NHIỆM VỤ 1: QUÉT HÀNG LOẠT';
-      subEl.innerHTML = 'Đích nạp: <span class="fw-bold">' + selectedDate + '</span> • Đã lấy: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu';
-      document.getElementById('camSessionCount').innerText = ocrExtractedList.length;
+      if (topbar) topbar.className = 'live-cam-topbar mode-extract';
+      setHtmlSafe('camModeTitle', '<i class="bi bi-lightning-charge-fill text-warning me-1"></i> NHIỆM VỤ 1: QUÉT HÀNG LOẠT');
+      setHtmlSafe('camModeSubtitle', 'Đích nạp: <span class="fw-bold">' + selectedDate + '</span> • Đã lấy: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu');
+      setTextSafe('camSessionCount', String(ocrExtractedList.length));
     } else {
-      topbar.className = 'live-cam-topbar mode-auto';
-      titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: TỰ TÍCH & LƯU NGAY';
+      if (topbar) topbar.className = 'live-cam-topbar mode-auto';
+      setHtmlSafe('camModeTitle', '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: TỰ TÍCH & LƯU NGAY');
       const totalMissingAllDays = allControlDocs.filter(function(d) {
         return d.trangThai !== 'ĐÃ THU HỒI' && d.trangThai !== 'ĐÃ HỦY';
       }).length;
-      subEl.innerHTML = 'Còn thiếu: <span class="fw-bold text-warning">' + totalMissingAllDays + '</span> phiếu • Đã tự tích: <span class="fw-bold text-info">' + autoCompleteSessionCount + '</span>';
-      document.getElementById('camSessionCount').innerText = autoCompleteSessionCount;
+      setHtmlSafe('camModeSubtitle', 'Còn thiếu: <span class="fw-bold text-warning">' + totalMissingAllDays + '</span> phiếu • Đã tự tích: <span class="fw-bold text-info">' + autoCompleteSessionCount + '</span>');
+      setTextSafe('camSessionCount', String(autoCompleteSessionCount));
     }
   }
 
@@ -961,7 +976,8 @@
     }
 
     try {
-      document.getElementById('liveCamOverlay').classList.add('active');
+      const overlay = document.getElementById('liveCamOverlay');
+      if (overlay) overlay.classList.add('active');
       updateCamStatusUI('Đang khởi động bộ đọc Edge-OCR...', 'scanning');
 
       const streamPromise = navigator.mediaDevices.getUserMedia({
@@ -977,19 +993,23 @@
       liveStream = await streamPromise;
 
       const video = document.getElementById('liveCamVideo');
-      video.playsInline = true;
-      video.muted = true;
-      video.setAttribute('playsinline', 'true');
-      video.setAttribute('webkit-playsinline', 'true');
-      video.setAttribute('muted', 'true');
-      video.removeAttribute('controls');
-
-      video.srcObject = liveStream;
-      await video.play();
+      if (video) {
+        video.playsInline = true;
+        video.muted = true;
+        video.setAttribute('playsinline', 'true');
+        video.setAttribute('webkit-playsinline', 'true');
+        video.setAttribute('muted', 'true');
+        video.removeAttribute('controls');
+        video.srcObject = liveStream;
+        await video.play();
+      }
 
       const track = liveStream.getVideoTracks()[0];
-      const caps = track.getCapabilities ? track.getCapabilities() : {};
-      document.getElementById('btnCamTorch').classList.toggle('d-none', !caps.torch);
+      const caps = (track && track.getCapabilities) ? track.getCapabilities() : {};
+      const torchBtn = document.getElementById('btnCamTorch');
+      if (torchBtn) {
+        torchBtn.classList.toggle('d-none', !caps.torch);
+      }
 
       await workerPromise;
 
@@ -1002,15 +1022,17 @@
       isEdgeProcessingFrame = false;
       isCloudFallbackRunning = false;
       missesSinceLastHit = 0;
-      document.getElementById('camRecentChips').innerHTML = '';
+      setHtmlSafe('camRecentChips', '');
       refreshCamHeaderCounts();
-      document.getElementById('camSpeedBadge').innerText = edgeOcrWorker ? 'Edge-OCR sẵn sàng' : 'Cloud-OCR';
+      setTextSafe('camSpeedBadge', edgeOcrWorker ? 'Edge-OCR sẵn sàng' : 'Cloud-OCR');
       updateCamStatusUI('Đưa dòng "Số phiếu (No.): 49..." vào giữa khung', 'scanning');
 
+      if (camScanTimer) clearInterval(camScanTimer);
       camScanTimer = setInterval(runEdgeOcrFrameTick, 240);
     } catch (err) {
-      document.getElementById('liveCamOverlay').classList.remove('active');
-      showToast('Không thể mở Camera (' + err.message + '). Hãy mở link bằng Safari!', false);
+      const overlay = document.getElementById('liveCamOverlay');
+      if (overlay) overlay.classList.remove('active');
+      showToast('Lỗi khởi tạo Camera: ' + (err && err.message ? err.message : err), false);
     }
   }
 
@@ -1023,7 +1045,8 @@
     const video = document.getElementById('liveCamVideo');
     if (video) video.srcObject = null;
     torchEnabled = false;
-    document.getElementById('liveCamOverlay').classList.remove('active');
+    const overlay = document.getElementById('liveCamOverlay');
+    if (overlay) overlay.classList.remove('active');
 
     if (currentCamMode === 'EXTRACT' && ocrExtractedList.length > 0) {
       const autoQueue = document.getElementById('chkAutoQueueExtract')?.checked;
@@ -1032,8 +1055,10 @@
       } else {
         renderOcrTable();
         const wrap = document.getElementById('ocrResultWrapper');
-        wrap.classList.remove('d-none');
-        wrap.classList.add('d-flex');
+        if (wrap) {
+          wrap.classList.remove('d-none');
+          wrap.classList.add('d-flex');
+        }
         showToast('Đã trích xuất nhanh ' + ocrExtractedList.length + ' số phiếu!');
       }
     } else if (currentCamMode === 'AUTO_COMPLETE') {
@@ -1049,6 +1074,7 @@
   async function toggleCameraTorch() {
     if (!liveStream) return;
     const track = liveStream.getVideoTracks()[0];
+    if (!track) return;
     torchEnabled = !torchEnabled;
     try {
       await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
@@ -1082,7 +1108,7 @@
 
       const elapsed = Math.round(performance.now() - t0);
       if (edgeOcrWorker) {
-        document.getElementById('camSpeedBadge').innerText = 'Edge-OCR: ' + elapsed + 'ms';
+        setTextSafe('camSpeedBadge', 'Edge-OCR: ' + elapsed + 'ms');
       }
 
       if (foundCodes.length > 0) {
@@ -1171,7 +1197,6 @@
         }
       }
     } else {
-      // NHIỆM VỤ 2: TỰ ĐỘNG TÍCH XONG & ĐẨY LƯU NGAY LẬP TỨC LÊN GOOGLE SHEETS
       let matchedNow = [];
       let codesToSaveNow = [];
 
@@ -1208,7 +1233,6 @@
           return;
         }
 
-        // Cập nhật trạng thái tích XONG ngay trên UI và đẩy vào hàng đợi lưu ngay
         targetDoc.trangThai = 'ĐÃ THU HỒI';
         targetDoc.gioThuHoi = new Date().toTimeString().slice(0, 5);
         autoCompleteSessionCount++;
@@ -1226,7 +1250,6 @@
         updateCamStatusUI('ĐÃ TÍCH XONG & LƯU: ' + matchedNow.join(', '), 'success', 'pill-success');
         prependCamChip(matchedNow.join(', ') + ' ✓', 'bg-success');
 
-        // Lưu tự động ngay lập tức vào Google Sheets mà không cần đợi bấm Xong
         enqueueRealtimeCompleteAndSave(codesToSaveNow, true);
 
         setTimeout(function() {
@@ -1239,6 +1262,7 @@
 
   function prependCamChip(label, badgeClass) {
     const box = document.getElementById('camRecentChips');
+    if (!box) return;
     const chip = document.createElement('span');
     chip.className = 'badge ' + badgeClass + ' py-2 px-2 flex-shrink-0';
     chip.innerText = label;
@@ -1250,20 +1274,22 @@
      ========================================================================== */
   function openDriveEvidencePreview(fileId, soPhieu) {
     if (!fileId) return;
-    document.getElementById('previewModalTitle').innerText = 'Hồ sơ • ' + soPhieu;
-    document.getElementById('previewModalSub').innerText = 'Lưu trữ trên Google Drive';
+    setTextSafe('previewModalTitle', 'Hồ sơ • ' + soPhieu);
+    setTextSafe('previewModalSub', 'Lưu trữ trên Google Drive');
     const driveBtn = document.getElementById('previewModalDriveLink');
-    driveBtn.classList.remove('d-none');
-    driveBtn.href = 'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view';
+    if (driveBtn) {
+      driveBtn.classList.remove('d-none');
+      driveBtn.href = 'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view';
+    }
 
     const loadingEl = document.getElementById('previewLoadingOverlay');
     const pdfContainer = document.getElementById('pdfCanvasContainer');
     const imgWrapperEl = document.getElementById('previewImageWrapper');
     const imgEl = document.getElementById('previewModalImg');
 
-    pdfContainer.classList.add('d-none');
-    imgWrapperEl.classList.add('d-none');
-    loadingEl.classList.remove('d-none');
+    if (pdfContainer) pdfContainer.classList.add('d-none');
+    if (imgWrapperEl) imgWrapperEl.classList.add('d-none');
+    if (loadingEl) loadingEl.classList.remove('d-none');
     new bootstrap.Modal(document.getElementById('scanPreviewModal')).show();
 
     callBackend('getScanFileBase64', { fileId: fileId }).then(function(res) {
@@ -1273,42 +1299,39 @@
       const blob = new Blob([new Uint8Array(byteNumbers)], { type: res.mimeType || 'image/jpeg' });
       if (currentPreviewBlobUrl) URL.revokeObjectURL(currentPreviewBlobUrl);
       currentPreviewBlobUrl = URL.createObjectURL(blob);
-      imgWrapperEl.classList.remove('d-none');
-      imgEl.src = currentPreviewBlobUrl;
-      loadingEl.classList.add('d-none');
+      if (imgWrapperEl) imgWrapperEl.classList.remove('d-none');
+      if (imgEl) imgEl.src = currentPreviewBlobUrl;
+      if (loadingEl) loadingEl.classList.add('d-none');
     }).catch(function(err) {
-      loadingEl.classList.add('d-none');
+      if (loadingEl) loadingEl.classList.add('d-none');
       showToast('Lỗi tải tài liệu: ' + err.message, false);
     });
   }
 
   function getDocSortPriority(trangThai) {
     const st = String(trangThai || '').trim().toUpperCase();
-    // 0: Các phiếu CHỜ THU HỒI luôn được đẩy lên trên cùng
     if (st !== 'ĐÃ THU HỒI' && st !== 'ĐÃ HỦY') return 0;
-    // 1: Các phiếu ĐÃ THU HỒI (XONG) xếp ngay bên dưới
     if (st === 'ĐÃ THU HỒI') return 1;
-    // 2: Các phiếu ĐÃ HỦY xếp cuối cùng
     return 2;
   }
 
   function renderControlCards() {
-    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
-    document.getElementById('ctrlDateBadge').innerText = selectedDate;
+    const dateEl = document.getElementById('kpiDateSelect');
+    const selectedDate = (dateEl && dateEl.value) ? dateEl.value : getTodayDDMMYYYY();
+    setTextSafe('ctrlDateBadge', selectedDate);
 
     const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
     const returnedDocs = dayDocs.filter(function(d) { return d.trangThai === 'ĐÃ THU HỒI'; });
     const missingDocs = dayDocs.filter(function(d) { return d.trangThai !== 'ĐÃ THU HỒI' && d.trangThai !== 'ĐÃ HỦY'; });
 
-    document.getElementById('ctrlTotalCount').innerText = dayDocs.length;
-    document.getElementById('ctrlReturnedCount').innerText = returnedDocs.length;
-    document.getElementById('ctrlMissingCount').innerText = missingDocs.length;
+    setTextSafe('ctrlTotalCount', String(dayDocs.length));
+    setTextSafe('ctrlReturnedCount', String(returnedDocs.length));
+    setTextSafe('ctrlMissingCount', String(missingDocs.length));
 
     let filteredDocs = dayDocs;
     if (activeCtrlFilter === 'RETURNED') filteredDocs = returnedDocs;
     else if (activeCtrlFilter === 'MISSING') filteredDocs = missingDocs;
 
-    // SẮP XẾP TỰ ĐỘNG: Đẩy toàn bộ phiếu CHỜ THU HỒI lên trên cùng
     const sortedDocs = filteredDocs.slice().sort(function(a, b) {
       const pa = getDocSortPriority(a.trangThai);
       const pb = getDocSortPriority(b.trangThai);
@@ -1317,6 +1340,7 @@
     });
 
     const container = document.getElementById('controlListContainer');
+    if (!container) return;
     if (sortedDocs.length === 0) {
       container.innerHTML = '<div class="text-center text-muted py-5 small">Chưa có chứng từ nào cho ngày ' + escapeHtml(selectedDate) + '</div>';
       return;
@@ -1325,7 +1349,6 @@
     container.innerHTML = sortedDocs.map(function(d) {
       const isDone = d.trangThai === 'ĐÃ THU HỒI';
       const isCancelled = d.trangThai === 'ĐÃ HỦY';
-      const isPending = !isDone && !isCancelled;
 
       const badgeHtml = isDone
         ? '<span class="badge bg-success" style="font-size: 0.67rem;"><i class="bi bi-check2-all me-1"></i>ĐÃ THU HỒI</span>'
@@ -1361,11 +1384,10 @@
   function selectCtrlStatusFilter(filterKey, btnEl) {
     activeCtrlFilter = filterKey;
     document.querySelectorAll('#controlSidebar .dept-pill-btn').forEach(function(b) { b.classList.remove('active'); });
-    btnEl.classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
     renderControlCards();
   }
 
-  // TỰ TÍCH HOẶC BỎ TÍCH Ô XONG TRỰC TIẾP -> CẬP NHẬT GIAO DIỆN & TỰ ĐỘNG LƯU LẠI
   function toggleSingleDocComplete(soPhieu, isChecked) {
     const targetDoc = allControlDocs.find(function(d) { return String(d.soPhieu).trim() === String(soPhieu).trim(); });
     if (targetDoc) {
@@ -1394,8 +1416,11 @@
   }
 
   function closeOcrBox() {
-    document.getElementById('ocrResultWrapper').classList.add('d-none');
-    document.getElementById('ocrResultWrapper').classList.remove('d-flex');
+    const wrap = document.getElementById('ocrResultWrapper');
+    if (wrap) {
+      wrap.classList.add('d-none');
+      wrap.classList.remove('d-flex');
+    }
     ocrExtractedList = [];
   }
 
@@ -1410,14 +1435,14 @@
     if (!files.length || isOcrBatchRunning) return;
     isOcrBatchRunning = true;
     const loadingBox = document.getElementById('ocrLoadingBox');
-    loadingBox.classList.remove('d-none');
+    if (loadingBox) loadingBox.classList.remove('d-none');
 
     try {
       const worker = await initEdgeOcrWorker();
       const autoCodes = [];
 
       for (let i = 0; i < files.length; i++) {
-        document.getElementById('ocrLoadingText').innerText = 'Đang đọc tại máy ' + (i + 1) + '/' + files.length + '...';
+        setTextSafe('ocrLoadingText', 'Đang đọc tại máy ' + (i + 1) + '/' + files.length + '...');
         const img = await new Promise(function(resolve, reject) {
           const r = new FileReader();
           r.onload = function(e) {
@@ -1455,8 +1480,11 @@
 
       if (!autoMarkDone && ocrExtractedList.length > 0) {
         renderOcrTable();
-        document.getElementById('ocrResultWrapper').classList.remove('d-none');
-        document.getElementById('ocrResultWrapper').classList.add('d-flex');
+        const wrap = document.getElementById('ocrResultWrapper');
+        if (wrap) {
+          wrap.classList.remove('d-none');
+          wrap.classList.add('d-flex');
+        }
         showToast('Đã trích xuất ' + ocrExtractedList.length + ' số phiếu!');
       } else if (autoMarkDone && autoCodes.length > 0) {
         const uniqueCodes = Array.from(new Set(autoCodes));
@@ -1470,18 +1498,18 @@
       }
     } finally {
       isOcrBatchRunning = false;
-      loadingBox.classList.add('d-none');
+      if (loadingBox) loadingBox.classList.add('d-none');
     }
   }
 
   function renderOcrTable() {
-    document.getElementById('ocrTotalScannedCount').innerText = ocrExtractedList.length;
-    document.getElementById('ocrPendingQueueCount').innerText = ocrExtractedList.length;
-    document.getElementById('ocrDoneCount').innerText = ocrExtractedList.filter(function(i) { return i.trangThai; }).length;
-    document.getElementById('ocrNhapCount').innerText = ocrExtractedList.filter(function(i) { return (i.loaiPhieu || '').includes('Nhập'); }).length;
-    document.getElementById('ocrXuatCount').innerText = ocrExtractedList.filter(function(i) { return (i.loaiPhieu || '').includes('Xuất'); }).length;
+    setTextSafe('ocrTotalScannedCount', String(ocrExtractedList.length));
+    setTextSafe('ocrPendingQueueCount', String(ocrExtractedList.length));
+    setTextSafe('ocrDoneCount', String(ocrExtractedList.filter(function(i) { return i.trangThai; }).length));
+    setTextSafe('ocrNhapCount', String(ocrExtractedList.filter(function(i) { return (i.loaiPhieu || '').includes('Nhập'); }).length));
+    setTextSafe('ocrXuatCount', String(ocrExtractedList.filter(function(i) { return (i.loaiPhieu || '').includes('Xuất'); }).length));
 
-    document.getElementById('ocrResultBody').innerHTML = ocrExtractedList.map(function(item, idx) {
+    setHtmlSafe('ocrResultBody', ocrExtractedList.map(function(item, idx) {
       const isNhap = (item.loaiPhieu || '').includes('Nhập');
       const typeTag = isNhap
         ? '<span class="ocr-tag-nhap ms-1">Nhập</span>'
@@ -1492,7 +1520,7 @@
         '<td class="text-center"><input type="checkbox" class="form-check-input ocr-chk-lg" ' + (item.trangThai === 'XONG' ? 'checked' : '') + ' onchange="ocrExtractedList[' + idx + '].trangThai = this.checked ? \'XONG\' : \'\'; renderOcrTable();"></td>' +
         '<td class="text-center"><input type="checkbox" class="form-check-input ocr-chk-lg" ' + (item.trangThai === 'HỦY' ? 'checked' : '') + ' onchange="ocrExtractedList[' + idx + '].trangThai = this.checked ? \'HỦY\' : \'\'; renderOcrTable();"></td>' +
       '</tr>';
-    }).join('');
+    }).join(''));
   }
 
   async function submitOcrAsPendingQueue(isAutoFromCam) {
@@ -1500,7 +1528,8 @@
       if (!isAutoFromCam) showToast('Chưa có số phiếu nào được trích xuất!', false);
       return;
     }
-    const targetDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
+    const dateEl = document.getElementById('kpiDateSelect');
+    const targetDate = (dateEl && dateEl.value) ? dateEl.value : getTodayDDMMYYYY();
     const btn = document.getElementById('btnAddPendingOcr');
     if (btn) btn.disabled = true;
 
@@ -1545,7 +1574,8 @@
 
   window.onload = function() {
     const today = new Date();
-    document.getElementById('upScanDate').value = today.toISOString().slice(0, 10);
+    const upDate = document.getElementById('upScanDate');
+    if (upDate) upDate.value = today.toISOString().slice(0, 10);
     if (isMobileViewport()) switchLeftTask('NONE', true);
 
     setTimeout(initEdgeOcrWorker, 800);
@@ -1599,7 +1629,7 @@
   function handleFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
-    document.getElementById('fileStatus').innerHTML = '<span class="text-primary fw-semibold">' + escapeHtml(file.name) + '</span>';
+    setHtmlSafe('fileStatus', '<span class="text-primary fw-semibold">' + escapeHtml(file.name) + '</span>');
     const reader = new FileReader();
     reader.onload = function(e) {
       const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
@@ -1654,7 +1684,8 @@
         renderControlCards();
       });
 
-      document.getElementById('btnSave').classList.remove('d-none');
+      const btnSave = document.getElementById('btnSave');
+      if (btnSave) btnSave.classList.remove('d-none');
       showToast('Đã phân tích xong ' + sortedDates.length + ' ngày!');
     };
     reader.readAsArrayBuffer(file);
@@ -1685,6 +1716,7 @@
     mergedGroupedByDate = merged;
     const allDates = Object.keys(mergedGroupedByDate).sort(function(a, b) { return dateToSortKey(a) - dateToSortKey(b); });
     const dateSelect = document.getElementById('kpiDateSelect');
+    if (!dateSelect) return;
     const prevVal = dateSelect.value;
     const descDates = allDates.slice().reverse().slice(0, 15);
     dateSelect.innerHTML = descDates.map(function(d) { return '<option value="' + d + '">' + d + '</option>'; }).join('');
@@ -1695,32 +1727,38 @@
   }
 
   function onDateChange() {
-    const selectedDate = document.getElementById('kpiDateSelect').value;
+    const dateEl = document.getElementById('kpiDateSelect');
+    const selectedDate = dateEl ? dateEl.value : '';
     const dayData = mergedGroupedByDate[selectedDate];
     renderControlCards();
     if (!dayData) return;
     const scopeSelect = document.getElementById('kpiScopeSelect');
-    const options = ['TOÀN KHO'].concat(dayData.users.map(function(u) { return u.nhanSu; }));
-    scopeSelect.innerHTML = options.map(function(o) { return '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>'; }).join('');
+    if (scopeSelect) {
+      const options = ['TOÀN KHO'].concat(dayData.users.map(function(u) { return u.nhanSu; }));
+      scopeSelect.innerHTML = options.map(function(o) { return '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>'; }).join('');
+    }
     onScopeChange();
     if (dayData.all && dayData.users.length > 0) {
-      document.getElementById('previewCard').classList.remove('d-none');
-      document.getElementById('previewArea').innerHTML =
+      const pCard = document.getElementById('previewCard');
+      if (pCard) pCard.classList.remove('d-none');
+      setHtmlSafe('previewArea',
         '<table class="table table-pro table-bordered table-sm mb-0 text-center align-middle"><thead><tr><th>#</th><th class="text-start">Người lập</th><th class="text-success">Nhập</th><th class="text-primary">Xuất</th><th>Tổng</th></tr></thead><tbody>' +
         dayData.users.map(function(u, idx) { return '<tr><td>' + (idx + 1) + '</td><td class="text-start fw-semibold">' + escapeHtml(u.nhanSu) + '</td><td class="text-success fw-bold">' + u.tongNhap + '</td><td class="text-primary fw-bold">' + u.tongXuat + '</td><td class="fw-bold">' + u.tongNhapXuat + '</td></tr>'; }).join('') +
-        '<tr class="row-toan-kho"><td colspan="2" class="text-start">TOÀN KHO</td><td class="text-success">' + dayData.all.tongNhap + '</td><td class="text-primary">' + dayData.all.tongXuat + '</td><td>' + dayData.all.tongNhapXuat + '</td></tr></tbody></table>';
+        '<tr class="row-toan-kho"><td colspan="2" class="text-start">TOÀN KHO</td><td class="text-success">' + dayData.all.tongNhap + '</td><td class="text-primary">' + dayData.all.tongXuat + '</td><td>' + dayData.all.tongNhapXuat + '</td></tr></tbody></table>');
     }
   }
 
   function onScopeChange() {
-    const dayData = mergedGroupedByDate[document.getElementById('kpiDateSelect').value];
+    const dateEl = document.getElementById('kpiDateSelect');
+    const dayData = dateEl ? mergedGroupedByDate[dateEl.value] : null;
     if (!dayData) return;
-    const scope = document.getElementById('kpiScopeSelect').value;
+    const scopeEl = document.getElementById('kpiScopeSelect');
+    const scope = scopeEl ? scopeEl.value : 'TOÀN KHO';
     const st = scope === 'TOÀN KHO' ? dayData.all : dayData.users.find(function(u) { return u.nhanSu === scope; });
     if (st) {
-      document.getElementById('kpiNhap').innerText = st.tongNhap;
-      document.getElementById('kpiXuat').innerText = st.tongXuat;
-      document.getElementById('kpiTongNX').innerText = st.tongNhapXuat;
+      setTextSafe('kpiNhap', String(st.tongNhap));
+      setTextSafe('kpiXuat', String(st.tongXuat));
+      setTextSafe('kpiTongNX', String(st.tongNhapXuat));
     }
   }
 
@@ -1736,23 +1774,27 @@
 
   function refreshHistoryAndDropdown() {
     const select = document.getElementById('chartFilter');
+    if (!select) return;
     const uniqueUsers = Array.from(new Set(savedHistory.map(function(r) { return r.nhanSu; }))).sort(function(a, b) { return a === 'TOÀN KHO' ? -1 : b === 'TOÀN KHO' ? 1 : a.localeCompare(b); });
     select.innerHTML = uniqueUsers.map(function(u) { return '<option value="' + escapeHtml(u) + '">' + escapeHtml(u) + '</option>'; }).join('');
     syncViewsByFilter();
   }
 
   function syncViewsByFilter() {
-    const target = document.getElementById('chartFilter').value || 'TOÀN KHO';
-    document.getElementById('historyScopeBadge').innerText = target;
+    const filterEl = document.getElementById('chartFilter');
+    const target = (filterEl && filterEl.value) ? filterEl.value : 'TOÀN KHO';
+    setTextSafe('historyScopeBadge', target);
     const list = savedHistory.filter(function(r) { return r.nhanSu === target; });
-    document.getElementById('historyBody').innerHTML = list.slice().sort(function(a, b) { return dateToSortKey(b.ngay) - dateToSortKey(a.ngay); }).map(function(r) {
+    setHtmlSafe('historyBody', list.slice().sort(function(a, b) { return dateToSortKey(b.ngay) - dateToSortKey(a.ngay); }).map(function(r) {
       const nhap = (Number(r.nhap) || 0) + (Number(r.chuyenKho) || 0), xuat = Number(r.xuat) || 0;
       return '<tr><td>' + escapeHtml(r.ngay) + '</td><td>' + escapeHtml(r.nhanSu) + '</td><td class="text-center text-success fw-bold">' + nhap + '</td><td class="text-center text-primary fw-bold">' + xuat + '</td><td class="text-center fw-bold">' + (nhap + xuat) + '</td></tr>';
-    }).join('');
+    }).join(''));
 
     const asc = list.slice().sort(function(a, b) { return dateToSortKey(a.ngay) - dateToSortKey(b.ngay); });
+    const canvasEl = document.getElementById('statsChart');
+    if (!canvasEl) return;
     if (chartInstance) chartInstance.destroy();
-    chartInstance = new Chart(document.getElementById('statsChart').getContext('2d'), {
+    chartInstance = new Chart(canvasEl.getContext('2d'), {
       type: 'bar',
       data: {
         labels: asc.map(function(d) { return d.ngay; }),
@@ -1768,29 +1810,34 @@
   function selectScanDept(dept, btnEl) {
     activeScanDept = dept;
     document.querySelectorAll('#scanSidebar .dept-pill-btn').forEach(function(b) { b.classList.remove('active'); });
-    btnEl.classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
     renderScanFileList();
   }
   function onScanYearChange() { onScanFilterChange(); }
   function onScanFilterChange() { updateDeptCounters(); renderScanFileList(); }
   function updateDeptCounters() {
-    const y = document.getElementById('scanYearSelect').value, m = document.getElementById('scanMonthSelect').value;
+    const yEl = document.getElementById('scanYearSelect');
+    const mEl = document.getElementById('scanMonthSelect');
+    const y = yEl ? yEl.value : '2026', m = mEl ? mEl.value : 'ALL';
     const files = allScanFiles.filter(function(f) { return f.year === y && (m === 'ALL' || f.month === m); });
-    document.getElementById('cnt-ALL').innerText = files.length;
-    document.getElementById('cnt-VTC').innerText = files.filter(function(f) { return f.dept === 'VTC'; }).length;
-    document.getElementById('cnt-VTP').innerText = files.filter(function(f) { return f.dept === 'VTP'; }).length;
-    document.getElementById('cnt-Thep').innerText = files.filter(function(f) { return f.dept === 'Thep'; }).length;
+    setTextSafe('cnt-ALL', String(files.length));
+    setTextSafe('cnt-VTC', String(files.filter(function(f) { return f.dept === 'VTC'; }).length));
+    setTextSafe('cnt-VTP', String(files.filter(function(f) { return f.dept === 'VTP'; }).length));
+    setTextSafe('cnt-Thep', String(files.filter(function(f) { return f.dept === 'Thep'; }).length));
   }
   function renderScanFileList() {
-    const y = document.getElementById('scanYearSelect').value, m = document.getElementById('scanMonthSelect').value;
-    const kw = document.getElementById('scanSearchInput').value.trim().toLowerCase();
+    const yEl = document.getElementById('scanYearSelect');
+    const mEl = document.getElementById('scanMonthSelect');
+    const sEl = document.getElementById('scanSearchInput');
+    const y = yEl ? yEl.value : '2026', m = mEl ? mEl.value : 'ALL';
+    const kw = sEl ? sEl.value.trim().toLowerCase() : '';
     const filtered = allScanFiles.filter(function(f) {
       return f.year === y && (m === 'ALL' || f.month === m) && (activeScanDept === 'ALL' || f.dept === activeScanDept) &&
         (!kw || f.fileName.toLowerCase().includes(kw) || f.note.toLowerCase().includes(kw));
     });
-    document.getElementById('scanListContainer').innerHTML = filtered.map(function(f) {
+    setHtmlSafe('scanListContainer', filtered.map(function(f) {
       return '<div class="scan-file-card" onclick="openDriveEvidencePreview(\'' + escapeHtml(f.fileId) + '\', \'' + escapeHtml(f.fileName) + '\')"><div class="fw-bold small">' + escapeHtml(f.fileName) + '</div><div class="text-muted" style="font-size:0.7rem;">' + escapeHtml(f.dept) + ' • ' + escapeHtml(f.docDate) + '</div></div>';
-    }).join('') || '<div class="text-center text-muted py-4 small">Chưa có bản scan</div>';
+    }).join('') || '<div class="text-center text-muted py-4 small">Chưa có bản scan</div>');
   }
   function triggerDriveSync() {
     callBackend('syncScanFilesFromDrive').then(function(list) {
@@ -1801,8 +1848,10 @@
     });
   }
   function submitScanUpload() {
-    const file = document.getElementById('upScanFileInput').files[0];
-    const rawDate = document.getElementById('upScanDate').value;
+    const fileInput = document.getElementById('upScanFileInput');
+    const dateInput = document.getElementById('upScanDate');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    const rawDate = dateInput ? dateInput.value : '';
     if (!file || !rawDate) return;
     const p = rawDate.split('-');
     const reader = new FileReader();
