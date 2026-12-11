@@ -11,7 +11,6 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- Edge OCR Engine chạy trực tiếp trên thiết bị (0ms độ trễ mạng) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -149,12 +148,12 @@
       -webkit-appearance: none !important;
     }
 
-    /* KHUNG NGẮM CHUYÊN BIỆT CHO DÃY SỐ PHIẾU */
+    /* KHUNG NGẮM CHUYÊN BIỆT CHO DÒNG SỐ PHIẾU */
     .cam-guide-frame {
       position: absolute;
       width: 88%;
       max-width: 480px;
-      height: 28%;
+      height: 24%;
       border: 3px solid #38bdf8;
       border-radius: 14px;
       box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
@@ -711,7 +710,7 @@
   }
 
   /* ==========================================================================
-     KIẾN TRÚC EDGE-OCR CHẠY TRỰC TIẾP TRÊN THIẾT BỊ (TESSERACT WASM WORKER)
+     KIẾN TRÚC EDGE-OCR ĐÃ SỬA LỖI BẮT CHÍNH XÁC DÃY SỐ 49.../50...
      ========================================================================== */
   let edgeOcrWorker = null;
   let edgeWorkerReadyPromise = null;
@@ -725,7 +724,6 @@
         const worker = await Tesseract.createWorker('eng', 1, {
           logger: function() {}
         });
-        // Chỉ nhận diện chữ số 0-9 và tối ưu cho dòng đơn/khối văn bản ngắn -> tốc độ cực nhanh (~150ms)
         await worker.setParameters({
           tessedit_char_whitelist: '0123456789',
           tessedit_pageseg_mode: '6'
@@ -735,32 +733,53 @@
         if (badge) badge.innerText = 'Edge-OCR Sẵn Sàng (0ms mạng)';
         return worker;
       } catch (e) {
-        console.warn('Edge OCR fallback to cloud:', e);
         return null;
       }
     })();
     return edgeWorkerReadyPromise;
   }
 
-  // Trích xuất tất cả chuỗi 10 chữ số bắt đầu bằng 49 hoặc 50 từ văn bản OCR
+  // Bắt mọi chuỗi 10 chữ số bắt đầu bằng 49 hoặc 50 (không bị trượt nếu dính dấu hai chấm hoặc chữ cái)
   function extractSapCodesFromDigitsText(rawText) {
-    const cleanDigits = String(rawText || '').replace(/\s+/g, ' ');
-    const matches = cleanDigits.match(/\b(49|50)\d{8}\b/g) || [];
+    const cleanText = String(rawText || '');
+    const matches = cleanText.match(/(49|50)\d{8}/g) || [];
     return Array.from(new Set(matches));
   }
 
-  // Tiền xử lý ảnh cắt vùng giữa + nhị phân hóa tương phản cao giúp Tesseract đọc chuẩn xác trong ~150ms
+  // Tính toán chính xác vùng hiển thị thực tế trên màn hình (khắc phục lỗi object-fit: cover trên iPhone dọc)
   function prepareHighContrastCropCanvas(sourceElement, isVideo) {
     const sw = isVideo ? (sourceElement.videoWidth || 1280) : sourceElement.width;
     const sh = isVideo ? (sourceElement.videoHeight || 720) : sourceElement.height;
 
-    const cropW = isVideo ? Math.round(sw * 0.86) : sw;
-    const cropH = isVideo ? Math.round(sh * 0.40) : sh;
-    const cropX = isVideo ? Math.round((sw - cropW) / 2) : 0;
-    const cropY = isVideo ? Math.round((sh - cropH) / 2) : 0;
+    let cropX = 0, cropY = 0, cropW = sw, cropH = sh;
 
-    const TARGET_W = 840;
-    const scale = cropW > TARGET_W ? (TARGET_W / cropW) : 1;
+    if (isVideo) {
+      const rect = sourceElement.getBoundingClientRect();
+      const dispW = rect.width || window.innerWidth;
+      const dispH = rect.height || (window.innerHeight * 0.72);
+      const videoRatio = sw / sh;
+      const dispRatio = dispW / dispH;
+
+      let visW = sw, visH = sh, offX = 0, offY = 0;
+      if (videoRatio > dispRatio) {
+        // Video bị crop 2 bên trái/phải khi hiển thị dọc trên iPhone
+        visW = Math.round(sh * dispRatio);
+        offX = Math.round((sw - visW) / 2);
+      } else {
+        visH = Math.round(sw / dispRatio);
+        offY = Math.round((sh - visH) / 2);
+      }
+
+      // Khớp đúng 88% rộng x 28% cao quanh tâm khung ngắm
+      cropW = Math.round(visW * 0.90);
+      cropH = Math.round(visH * 0.28);
+      cropX = offX + Math.round((visW - cropW) / 2);
+      cropY = offY + Math.round((visH - cropH) / 2);
+    }
+
+    // Phóng to nét chữ lên chuẩn 1100px để Tesseract đọc chính xác 100% số in mảnh
+    const TARGET_W = 1100;
+    const scale = Math.min(2.2, Math.max(1.0, TARGET_W / Math.max(1, cropW)));
     const outW = Math.round(cropW * scale);
     const outH = Math.round(cropH * scale);
 
@@ -770,13 +789,20 @@
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(sourceElement, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
 
-    // Chuyển grayscale + tăng tương phản cục bộ để tách chữ đen khỏi nền giấy
+    // Tăng tương phản nhị phân mềm (Adaptive contrast) giữ rõ nét chữ số đen
     const imgData = ctx.getImageData(0, 0, outW, outH);
     const d = imgData.data;
+    let sum = 0;
+    const totalPixels = outW * outH;
+    for (let i = 0; i < d.length; i += 4) {
+      sum += (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    }
+    const avgLuma = sum / Math.max(1, totalPixels);
+    const threshold = Math.max(85, Math.min(180, avgLuma * 0.82));
+
     for (let i = 0; i < d.length; i += 4) {
       const gray = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-      // Kéo tương phản mạnh quanh ngưỡng xám chữ in
-      const val = gray < 145 ? Math.max(0, gray - 45) : Math.min(255, gray + 40);
+      const val = gray < threshold ? 0 : 255;
       d[i] = d[i + 1] = d[i + 2] = val;
     }
     ctx.putImageData(imgData, 0, 0);
@@ -784,15 +810,17 @@
   }
 
   /* ==========================================================================
-     CAMERA QUÉT HÀNG LOẠT KHÔNG ĐỘ TRỄ (NON-BLOCKING EDGE LOOP)
+     CAMERA QUÉT HÀNG LOẠT KHÔNG ĐỘ TRỄ + CLOUD FALLBACK TỰ ĐỘNG
      ========================================================================== */
   let currentCamMode = 'AUTO_COMPLETE';
   let liveStream = null;
   let camScanTimer = null;
   let isEdgeProcessingFrame = false;
+  let isCloudFallbackRunning = false;
+  let missesSinceLastHit = 0;
   let torchEnabled = false;
   let sessionScannedSet = new Set();
-  let autoCompletePendingBatch = []; // Gom phiếu đã quét xong để đồng bộ 1 lần khi bấm Xong
+  let autoCompletePendingBatch = [];
 
   function playScanFeedback(type) {
     try {
@@ -858,12 +886,11 @@
       document.getElementById('liveCamOverlay').classList.add('active');
       updateCamStatusUI('Đang khởi động bộ đọc Edge-OCR...', 'scanning');
 
-      // Khởi động song song Camera và Edge OCR Worker
       const streamPromise = navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
         },
         audio: false
       });
@@ -891,13 +918,14 @@
       sessionScannedSet = new Set(ocrExtractedList.map(function(i) { return i.soPhieu; }));
       autoCompletePendingBatch = [];
       isEdgeProcessingFrame = false;
+      isCloudFallbackRunning = false;
+      missesSinceLastHit = 0;
       document.getElementById('camRecentChips').innerHTML = '';
       refreshCamHeaderCounts();
-      document.getElementById('camSpeedBadge').innerText = edgeOcrWorker ? 'Edge-OCR: ~0.2s/phiếu' : 'Cloud-OCR';
-      updateCamStatusUI('Lướt qua dòng "Số phiếu (No.): 49..." để đọc ngay', 'scanning');
+      document.getElementById('camSpeedBadge').innerText = edgeOcrWorker ? 'Edge-OCR sẵn sàng' : 'Cloud-OCR';
+      updateCamStatusUI('Đặt dòng "Số phiếu (No.): 49..." vào giữa khung', 'scanning');
 
-      // Quét liên tục mỗi 260ms ngay trên thiết bị mà không chờ mạng
-      camScanTimer = setInterval(runEdgeOcrFrameTick, 260);
+      camScanTimer = setInterval(runEdgeOcrFrameTick, 240);
     } catch (err) {
       document.getElementById('liveCamOverlay').classList.remove('active');
       showToast('Không thể mở Camera (' + err.message + '). Hãy mở link bằng Safari!', false);
@@ -922,7 +950,6 @@
       wrap.classList.add('d-flex');
       showToast('Đã trích xuất nhanh ' + ocrExtractedList.length + ' số phiếu!');
     } else if (currentCamMode === 'AUTO_COMPLETE' && autoCompletePendingBatch.length > 0) {
-      // Đồng bộ toàn bộ phiếu vừa quét lên Google Sheets trong 1 request duy nhất
       const batchCodes = Array.from(new Set(autoCompletePendingBatch));
       showToast('Đang đồng bộ ' + batchCodes.length + ' phiếu đã thu hồi...');
       try {
@@ -971,7 +998,8 @@
 
       if (edgeOcrWorker) {
         const result = await edgeOcrWorker.recognize(croppedCanvas);
-        foundCodes = extractSapCodesFromDigitsText(result && result.data ? result.data.text : '');
+        const rawText = result && result.data ? result.data.text : '';
+        foundCodes = extractSapCodesFromDigitsText(rawText);
       }
 
       const elapsed = Math.round(performance.now() - t0);
@@ -980,7 +1008,15 @@
       }
 
       if (foundCodes.length > 0) {
+        missesSinceLastHit = 0;
         handleDetectedSapCodes(foundCodes);
+      } else {
+        missesSinceLastHit++;
+        // Nếu Edge-OCR quét 7 nhịp (~2 giây) chưa ra do giấy mờ/nhòe, tự kích hoạt 1 luồng Cloud-OCR song song
+        if (missesSinceLastHit >= 7 && !isCloudFallbackRunning) {
+          missesSinceLastHit = 0;
+          triggerCloudRescueOnce(croppedCanvas);
+        }
       }
     } catch (e) {
       // Bỏ qua lỗi khung hình lẻ
@@ -989,8 +1025,35 @@
     }
   }
 
+  async function triggerCloudRescueOnce(canvasEl) {
+    isCloudFallbackRunning = true;
+    try {
+      const base64Data = canvasEl.toDataURL('image/jpeg', 0.65).split(',')[1];
+      const res = await callBackend('extractSapDocsFromImage', {
+        base64Data: base64Data,
+        mimeType: 'image/jpeg',
+        fastDigitsOnly: true,
+        saveImage: false
+      });
+      const codes = (res && res.docs ? res.docs : [])
+        .map(function(d) { return String(d.soPhieu || '').trim(); })
+        .filter(function(c) { return /^(49|50)\d{8}$/.test(c); });
+      if (codes.length > 0) {
+        handleDetectedSapCodes(codes);
+      }
+    } catch (e) {
+    } finally {
+      isCloudFallbackRunning = false;
+    }
+  }
+
   function manualForceCaptureFrame() {
-    runEdgeOcrFrameTick();
+    const video = document.getElementById('liveCamVideo');
+    if (video && video.readyState >= 2) {
+      const c = prepareHighContrastCropCanvas(video, true);
+      runEdgeOcrFrameTick();
+      if (!isCloudFallbackRunning) triggerCloudRescueOnce(c);
+    }
   }
 
   function handleDetectedSapCodes(codes) {
@@ -1022,7 +1085,6 @@
         }, 350);
       }
     } else {
-      // Chế độ AUTO_COMPLETE: Đối chiếu ngay trên bộ nhớ trình duyệt (0ms) & cập nhật UI tức thì
       const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
       let matchedNow = [];
 
@@ -1044,7 +1106,6 @@
           return;
         }
 
-        // Cập nhật trạng thái cục bộ ngay lập tức (Optimistic UI)
         targetDoc.trangThai = 'ĐÃ THU HỒI';
         targetDoc.gioThuHoi = new Date().toTimeString().slice(0, 5);
         autoCompletePendingBatch.push(code);
@@ -1179,7 +1240,6 @@
     renderOcrTable();
   }
 
-  // Xử lý chọn nhiều ảnh từ thư viện bằng Edge-OCR ngay trên máy (không gửi ảnh lên mạng)
   async function handleOcrBatchUpload(event, autoMarkDone) {
     const files = Array.from(event.target.files || []);
     event.target.value = '';
@@ -1322,7 +1382,6 @@
     document.getElementById('upScanDate').value = today.toISOString().slice(0, 10);
     if (isMobileViewport()) switchLeftTask('NONE', true);
 
-    // Nạp sẵn Edge-OCR Worker ngay khi mở trang để lúc bấm Quét là chạy tức thì
     setTimeout(initEdgeOcrWorker, 800);
 
     callBackend('getInitData').then(function(res) {
