@@ -402,13 +402,14 @@
       <!-- NHIỆM VỤ 1: EDGE-OCR QUÉT LIÊN TỤC & TỰ NẠP DANH SÁCH CHỜ -->
       <div class="scan-mission-card mission-extract">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-primary text-white">Trích xuất nhanh</span>
+          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Trích xuất nhanh</span>
+          <span id="edgeEngineBadge" class="text-primary fw-bold" style="font-size: 0.66rem;">Edge-OCR ~0.2s/phiếu</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Quét Liên Tục Số Phiếu Nhập / Xuất</div>
         <div class="form-check form-switch mt-1 mb-0">
           <input class="form-check-input" type="checkbox" id="chkAutoQueueExtract" checked>
           <label class="form-check-label text-secondary fw-semibold" for="chkAutoQueueExtract" style="font-size: 0.69rem;">
-           Nạp thẳng vào DS chờ thu hồi
+            Tự động nạp thẳng vào DS chờ thu hồi khi bấm Xong
           </label>
         </div>
         <div class="mission-actions-grid">
@@ -430,10 +431,10 @@
       <!-- NHIỆM VỤ 2: ĐỐI CHIẾU TOÀN CỤC MỌI NGÀY & TỰ ĐỘNG TÍCH + LƯU NGAY -->
       <div class="scan-mission-card mission-auto mb-1">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-success text-white">Tự tích & lưu ngay</span>
+          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Tự tích & lưu ngay</span>
           <span class="text-success fw-bold" style="font-size: 0.66rem;">Khớp mọi ngày đang chờ</span>
         </div>
-        <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Hoàn Thành</div>
+        <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Tích Hoàn Thành</div>
         <div class="mission-actions-grid">
           <button type="button" class="btn btn-sm fw-bold text-white d-flex align-items-center justify-content-center gap-1"
             style="background: linear-gradient(135deg, #059669, #047857); border-radius: 8px; min-height: 38px; font-size: 0.73rem;"
@@ -592,6 +593,7 @@
       <div id="camModeSubtitle" style="font-size: 0.73rem; opacity: 0.88;">Đang tải...</div>
     </div>
     <div class="d-flex gap-2">
+      <button id="btnCamTorch" type="button" class="btn btn-sm btn-outline-light d-none" onclick="toggleCameraTorch()"><i class="bi bi-lightning-charge-fill"></i> Đèn</button>
       <button type="button" class="btn btn-sm btn-danger fw-bold px-3" onclick="closeSmartLiveCamera()"><i class="bi bi-check2 me-1"></i> Xong</button>
     </div>
   </div>
@@ -610,7 +612,7 @@
       <span id="camSpeedBadge" class="badge bg-dark border border-secondary text-warning">Edge-OCR sẵn sàng</span>
     </div>
     <div id="camRecentChips" class="cam-recent-chips mb-2">
-      <span class="text-muted small">Lướt liên tục qua số phiếu...</span>
+      <span class="text-muted small">Lướt liên tục qua vùng số phiếu (49.../50...) — tự tích & lưu ngay...</span>
     </div>
     <div class="d-flex justify-content-center align-items-center">
       <button id="btnManualShutter" type="button" class="btn-shutter-circle" onclick="manualForceCaptureFrame()" title="Quét ngay khung hiện tại">
