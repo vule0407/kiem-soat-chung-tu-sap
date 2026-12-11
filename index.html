@@ -389,8 +389,8 @@
       <!-- NHIỆM VỤ 1: SCAN TRÍCH XUẤT SỐ PHIẾU NHẬP / XUẤT -->
       <div class="scan-mission-card mission-extract">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Trích xuất</span>
-          <span class="text-muted" style="font-size: 0.68rem;">Đọc mã & duyệt Xong/Hủy</span>
+          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Nạp DS phiếu</span>
+          <span class="text-muted" style="font-size: 0.68rem;">Quét tạo DS chờ thu hồi</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Trích Xuất Số Phiếu Nhập / Xuất</div>
         <div class="mission-actions-grid">
@@ -412,7 +412,7 @@
       <!-- NHIỆM VỤ 2: SCAN TRUY XUẤT & TỰ ĐỘNG TÍCH HOÀN THÀNH -->
       <div class="scan-mission-card mission-auto mb-1">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Tự động</span>
+          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Đối chiếu</span>
           <span class="text-muted" style="font-size: 0.68rem;">Tự tích Đã thu hồi ngay</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Tích Hoàn Thành</div>
@@ -441,7 +441,7 @@
       <div id="ocrResultWrapper" class="d-none mt-2 p-2 rounded-3 border border-primary bg-light flex-column">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <span class="fw-bold text-primary" style="font-size: 0.74rem;">
-            <i class="bi bi-list-check me-1"></i>Trích xuất: <span id="ocrTotalScannedCount">0</span> phiếu (<span id="ocrNhapCount" class="text-primary">0</span>N / <span id="ocrXuatCount" class="text-success">0</span>X)
+            <i class="bi bi-list-check me-1"></i>Đã quét: <span id="ocrTotalScannedCount">0</span> phiếu (<span id="ocrNhapCount" class="text-primary">0</span>N / <span id="ocrXuatCount" class="text-success">0</span>X)
           </span>
           <button type="button" class="btn-close" style="font-size: 0.68rem;" onclick="closeOcrBox()"></button>
         </div>
@@ -464,9 +464,14 @@
             <tbody id="ocrResultBody"></tbody>
           </table>
         </div>
-        <button id="btnSaveOcrStatus" class="btn btn-primary btn-sm w-100 fw-bold" onclick="submitOcrResults()">
-          <i class="bi bi-check2-circle me-1"></i>Lưu xác nhận (<span id="ocrDoneCount">0</span> phiếu)
-        </button>
+        <div class="d-grid gap-1">
+          <button id="btnAddPendingOcr" class="btn btn-warning btn-sm fw-bold text-dark" onclick="submitOcrAsPendingQueue()">
+            <i class="bi bi-plus-circle-fill me-1"></i>Nạp vào DS chờ thu hồi (<span id="ocrPendingQueueCount">0</span> phiếu)
+          </button>
+          <button id="btnSaveOcrStatus" class="btn btn-primary btn-sm fw-bold" onclick="submitOcrResults()">
+            <i class="bi bi-check2-circle me-1"></i>Lưu tích XONG / HỦY ngay (<span id="ocrDoneCount">0</span> phiếu)
+          </button>
+        </div>
       </div>
     </div>
 
@@ -712,6 +717,11 @@
     new bootstrap.Toast(toastEl, { delay: 3600 }).show();
   }
 
+  function getTodayDDMMYYYY() {
+    const d = new Date();
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+  }
+
   function switchLeftTask(taskName, forceOpen) {
     const scanSb = document.getElementById('scanSidebar');
     const ctrlSb = document.getElementById('controlSidebar');
@@ -759,12 +769,12 @@
     openLocalImagePreview(
       item.previewDataUrl,
       'Ảnh phiếu ' + item.soPhieu + ' (' + (item.loaiPhieu || 'SAP') + ')',
-      'Ảnh quét tạm thời • Bấm Lưu xác nhận để ghi nhận'
+      'Ảnh quét tạm thời • Bấm Nạp vào DS chờ thu hồi'
     );
   }
 
   /* ==========================================================================
-     CAMERA QUÉT TỰ ĐỘNG - CHỐNG KẸT KHÓA NÉT KHI CẦM TAY TRÊN ĐIỆN THOẠI
+     CAMERA QUÉT TỰ ĐỘNG
      ========================================================================== */
   let currentCamMode = 'AUTO_COMPLETE';
   let liveStream = null;
@@ -777,9 +787,9 @@
   let camWarmupUntil = 0;
   let autoCaptureEnabled = true;
 
-  const REQUIRED_STABLE_FRAMES = 6; // ~0.9 giây giữ tương đối yên sẽ tự động chụp
-  const MOTION_STABLE_THRESHOLD = 11.5; // Cho phép rung tay tự nhiên khi cầm điện thoại
-  const NEW_PAPER_MOTION_THRESHOLD = 22.0; // Nhận biết khi rút tờ cũ và đặt tờ mới vào
+  const REQUIRED_STABLE_FRAMES = 6;
+  const MOTION_STABLE_THRESHOLD = 11.5;
+  const NEW_PAPER_MOTION_THRESHOLD = 22.0;
 
   const thumbCanvas = document.createElement('canvas');
   thumbCanvas.width = 64;
@@ -824,7 +834,7 @@
   }
 
   function refreshCamHeaderCounts() {
-    const selectedDate = document.getElementById('kpiDateSelect').value;
+    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
     const topbar = document.getElementById('liveCamTopbar');
     const titleEl = document.getElementById('camModeTitle');
     const subEl = document.getElementById('camModeSubtitle');
@@ -832,24 +842,24 @@
     if (currentCamMode === 'EXTRACT') {
       topbar.className = 'live-cam-topbar mode-extract';
       titleEl.innerHTML = '<i class="bi bi-file-earmark-text-fill text-info me-1"></i> NHIỆM VỤ 1: TRÍCH XUẤT SỐ PHIẾU';
-      subEl.innerHTML = 'Đã trích xuất: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu Nhập/Xuất';
+      subEl.innerHTML = 'Ngày <span class="fw-bold">' + selectedDate + '</span> • Đã trích xuất: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu';
     } else {
       topbar.className = 'live-cam-topbar mode-auto';
       titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: TRUY XUẤT TỰ TÍCH XONG';
       const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
       const missingCount = dayDocs.filter(function(d) { return d.trangThai !== 'ĐÃ THU HỒI' && d.trangThai !== 'ĐÃ HỦY'; }).length;
-      subEl.innerHTML = 'Ngày <span class="fw-bold">' + (selectedDate || '--/--/----') + '</span> • Còn thiếu: <span class="fw-bold text-warning">' + missingCount + '</span> phiếu';
+      subEl.innerHTML = 'Ngày <span class="fw-bold">' + selectedDate + '</span> • Còn thiếu: <span class="fw-bold text-warning">' + missingCount + '</span> phiếu';
     }
   }
 
   async function openSmartLiveCamera(mode) {
     currentCamMode = mode || 'AUTO_COMPLETE';
-    const selectedDate = document.getElementById('kpiDateSelect').value;
+    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
 
     if (currentCamMode === 'AUTO_COMPLETE') {
       const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
       if (dayDocs.length === 0) {
-        showToast('Ngày ' + (selectedDate || 'hiện tại') + ' chưa có danh sách phiếu SAP. Hãy nạp file Excel SAP trước!', false);
+        showToast('Ngày ' + selectedDate + ' chưa có phiếu nào trong danh sách! Hãy dùng Nhiệm vụ 1 quét & bấm "Nạp vào DS chờ thu hồi" trước.', false);
         return;
       }
     }
@@ -919,7 +929,7 @@
       const wrap = document.getElementById('ocrResultWrapper');
       wrap.classList.remove('d-none');
       wrap.classList.add('d-flex');
-      showToast('Đã trích xuất ' + ocrExtractedList.length + ' phiếu! Bấm vào số phiếu để xem ảnh.');
+      showToast('Đã trích xuất ' + ocrExtractedList.length + ' phiếu! Bấm "Nạp vào DS chờ thu hồi" để đưa vào danh sách kiểm soát.');
     }
   }
 
@@ -1078,7 +1088,7 @@
           updateCamStatusUI('Chưa đọc được số phiếu (49.../50...) — Căn rõ & bấm nút chụp', 'warning');
         }
       } else {
-        const selectedDate = document.getElementById('kpiDateSelect').value;
+        const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
         const res = await callBackend('liveCameraOcrReconcile', {
           base64Data: base64Data,
           targetDate: selectedDate
@@ -1108,7 +1118,7 @@
         } else if (res.status === 'NOT_IN_LIST') {
           playScanFeedback('ERROR');
           waitingForNewPaper = true;
-          updateCamStatusUI('Không khớp danh sách SAP: ' + (res.notFoundDocs || []).join(', '), 'warning');
+          updateCamStatusUI('Chưa có trong DS ngày ' + selectedDate + ': ' + (res.notFoundDocs || []).join(', '), 'warning');
         } else {
           playScanFeedback('ERROR');
           updateCamStatusUI('Chưa thấy mã phiếu (49.../50...) — Căn rõ & bấm nút chụp', 'warning');
@@ -1175,8 +1185,8 @@
   }
 
   function renderControlCards() {
-    const selectedDate = document.getElementById('kpiDateSelect').value;
-    document.getElementById('ctrlDateBadge').innerText = selectedDate || '--/--/----';
+    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
+    document.getElementById('ctrlDateBadge').innerText = selectedDate;
 
     const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
     const returnedDocs = dayDocs.filter(function(d) { return d.trangThai === 'ĐÃ THU HỒI'; });
@@ -1192,7 +1202,7 @@
 
     const container = document.getElementById('controlListContainer');
     if (filteredDocs.length === 0) {
-      container.innerHTML = '<div class="text-center text-muted py-5 small">Không có chứng từ nào trong mục này</div>';
+      container.innerHTML = '<div class="text-center text-muted py-5 small">Chưa có chứng từ nào cho ngày ' + escapeHtml(selectedDate) + '</div>';
       return;
     }
 
@@ -1289,7 +1299,7 @@
         renderOcrTable();
         document.getElementById('ocrResultWrapper').classList.remove('d-none');
         document.getElementById('ocrResultWrapper').classList.add('d-flex');
-        showToast('Đã trích xuất ' + ocrExtractedList.length + ' phiếu! Bấm vào số phiếu để xem ảnh.');
+        showToast('Đã trích xuất ' + ocrExtractedList.length + ' phiếu! Bấm "Nạp vào DS chờ thu hồi" để đưa vào danh sách.');
       } else if (autoMarkDone) {
         showToast('Đã truy xuất & tự động tích hoàn thành xong!');
       }
@@ -1301,6 +1311,7 @@
 
   function renderOcrTable() {
     document.getElementById('ocrTotalScannedCount').innerText = ocrExtractedList.length;
+    document.getElementById('ocrPendingQueueCount').innerText = ocrExtractedList.length;
     document.getElementById('ocrDoneCount').innerText = ocrExtractedList.filter(function(i) { return i.trangThai; }).length;
     document.getElementById('ocrNhapCount').innerText = ocrExtractedList.filter(function(i) { return (i.loaiPhieu || '').includes('Nhập'); }).length;
     document.getElementById('ocrXuatCount').innerText = ocrExtractedList.filter(function(i) { return (i.loaiPhieu || '').includes('Xuất'); }).length;
@@ -1325,12 +1336,44 @@
     }).join('');
   }
 
+  // NẠP DANH SÁCH PHIẾU TỪ NHIỆM VỤ 1 VÀO HÀNG ĐỢI CHỜ THU HỒI (ĐỂ QUÉT TỰ TÍCH Ở NHIỆM VỤ 2)
+  function submitOcrAsPendingQueue() {
+    if (!ocrExtractedList.length) {
+      showToast('Chưa có phiếu nào được trích xuất!', false);
+      return;
+    }
+    const targetDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
+    const btn = document.getElementById('btnAddPendingOcr');
+    btn.disabled = true;
+
+    const payload = ocrExtractedList.map(function(i) {
+      return {
+        ngay: targetDate,
+        soPhieu: i.soPhieu,
+        loaiPhieu: i.loaiPhieu || inferDocTypeFromCode(i.soPhieu, ''),
+        nguoiLap: 'SCAN OCR'
+      };
+    });
+
+    callBackend('syncDocsToControlSheet', payload).then(function(list) {
+      allControlDocs = list || [];
+      rebuildMergedDatesAndDropdown(targetDate);
+      renderControlCards();
+      closeOcrBox();
+      showToast('Đã nạp ' + payload.length + ' phiếu vào DS chờ thu hồi ngày ' + targetDate + '! Giờ bạn có thể dùng Nhiệm vụ 2 để quét tự tích.');
+    }).catch(function(err) {
+      showToast('Lỗi nạp danh sách: ' + err.message, false);
+    }).finally(function() {
+      btn.disabled = false;
+    });
+  }
+
   function submitOcrResults() {
     const valid = ocrExtractedList.filter(function(i) { return i.trangThai; }).map(function(i) {
       return { soPhieu: i.soPhieu, loaiPhieu: i.loaiPhieu, trangThai: i.trangThai };
     });
     if (!valid.length) {
-      showToast('Vui lòng tích XONG hoặc HỦY ít nhất 1 phiếu trước khi lưu!', false);
+      showToast('Vui lòng tích XONG hoặc HỦY ít nhất 1 phiếu, hoặc bấm "Nạp vào DS chờ thu hồi"!', false);
       return;
     }
     callBackend('saveOcrVerificationResults', valid).then(function(list) {
@@ -1458,6 +1501,17 @@
 
   function rebuildMergedDatesAndDropdown(preferredDate) {
     const merged = {};
+    const todayStr = getTodayDDMMYYYY();
+
+    // Đảm bảo luôn có ngày hôm nay trong danh sách chọn ngày ngay cả khi chưa nạp Excel
+    merged[todayStr] = { users: [], all: { ngay: todayStr, nhanSu: 'TOÀN KHO', tongNhap: 0, tongXuat: 0, tongNhapXuat: 0 } };
+
+    allControlDocs.forEach(function(d) {
+      if (d.ngay && !merged[d.ngay]) {
+        merged[d.ngay] = { users: [], all: { ngay: d.ngay, nhanSu: 'TOÀN KHO', tongNhap: 0, tongXuat: 0, tongNhapXuat: 0 } };
+      }
+    });
+
     savedHistory.forEach(function(r) {
       if (!isValidCreator(r.nhanSu)) return;
       const d = r.ngay;
@@ -1470,11 +1524,13 @@
     Object.keys(sessionNewGroupedByDate).forEach(function(d) { merged[d] = sessionNewGroupedByDate[d]; });
     mergedGroupedByDate = merged;
     const allDates = Object.keys(mergedGroupedByDate).sort(function(a, b) { return dateToSortKey(a) - dateToSortKey(b); });
-    if (!allDates.length) return;
     const dateSelect = document.getElementById('kpiDateSelect');
-    const descDates = allDates.slice().reverse().slice(0, 7);
+    const prevVal = dateSelect.value;
+    const descDates = allDates.slice().reverse().slice(0, 10);
     dateSelect.innerHTML = descDates.map(function(d) { return '<option value="' + d + '">' + d + '</option>'; }).join('');
-    dateSelect.value = (preferredDate && descDates.includes(preferredDate)) ? preferredDate : descDates[0];
+    dateSelect.value = (preferredDate && descDates.includes(preferredDate))
+      ? preferredDate
+      : ((prevVal && descDates.includes(prevVal)) ? prevVal : descDates[0]);
     onDateChange();
   }
 
@@ -1487,7 +1543,7 @@
     const options = ['TOÀN KHO'].concat(dayData.users.map(function(u) { return u.nhanSu; }));
     scopeSelect.innerHTML = options.map(function(o) { return '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>'; }).join('');
     onScopeChange();
-    if (dayData.all) {
+    if (dayData.all && dayData.users.length > 0) {
       document.getElementById('previewCard').classList.remove('d-none');
       document.getElementById('previewArea').innerHTML =
         '<table class="table table-pro table-bordered table-sm mb-0 text-center align-middle"><thead><tr><th>#</th><th class="text-start">Người lập</th><th class="text-success">Nhập</th><th class="text-primary">Xuất</th><th>Tổng</th></tr></thead><tbody>' +
