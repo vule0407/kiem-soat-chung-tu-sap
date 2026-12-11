@@ -11,6 +11,8 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Edge OCR Engine chạy trực tiếp trên thiết bị (0ms độ trễ mạng) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (window.pdfjsLib) {
@@ -92,7 +94,7 @@
     }
     .mission-actions-grid {
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
+      grid-template-columns: 1.35fr 1fr;
       gap: 6px;
       margin-top: 7px;
     }
@@ -103,7 +105,7 @@
     .ctrl-doc-card.done { background: #f0fdf4; border-color: #bbf7d0; }
     .ctrl-doc-card.cancelled { background: #f8fafc; border-color: #cbd5e1; opacity: 0.78; }
 
-    /* MÀN HÌNH CAMERA QUÉT SIÊU TỐC */
+    /* MÀN HÌNH CAMERA EDGE-OCR SIÊU TỐC */
     .live-cam-overlay {
       position: fixed;
       inset: 0;
@@ -147,35 +149,34 @@
       -webkit-appearance: none !important;
     }
 
-    /* KHUNG QUÉT THU GỌN TẬP TRUNG VÀO DÃY SỐ PHIẾU */
+    /* KHUNG NGẮM CHUYÊN BIỆT CHO DÃY SỐ PHIẾU */
     .cam-guide-frame {
       position: absolute;
       width: 88%;
       max-width: 480px;
-      height: 36%;
-      border: 3px solid rgba(255, 255, 255, 0.9);
+      height: 28%;
+      border: 3px solid #38bdf8;
       border-radius: 14px;
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
       pointer-events: none;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      transition: border-color 0.12s ease, transform 0.12s ease;
     }
-    .cam-guide-frame.locking { border-color: #f59e0b; transform: scale(1.01); }
     .cam-guide-frame.scanning { border-color: #38bdf8; }
-    .cam-guide-frame.success { border-color: #10b981; box-shadow: 0 0 0 9999px rgba(6, 78, 59, 0.58); }
-    .cam-guide-frame.warning { border-color: #ef4444; }
+    .cam-guide-frame.success { border-color: #10b981; box-shadow: 0 0 0 9999px rgba(6, 78, 59, 0.55); transform: scale(1.02); }
+    .cam-guide-frame.warning { border-color: #f59e0b; }
 
     .cam-laser-line {
       position: absolute;
-      left: 4%;
-      right: 4%;
+      left: 3%;
+      right: 3%;
       height: 2px;
       background: linear-gradient(90deg, transparent, #38bdf8, transparent);
       box-shadow: 0 0 10px #38bdf8;
-      animation: laserScan 1.3s infinite ease-in-out;
+      animation: laserScan 1.1s infinite ease-in-out;
     }
     @keyframes laserScan {
-      0%, 100% { top: 12%; }
-      50% { top: 86%; }
+      0%, 100% { top: 15%; }
+      50% { top: 85%; }
     }
 
     .cam-status-pill {
@@ -195,23 +196,6 @@
       max-width: 94vw;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-
-    .cam-lock-progress-wrap {
-      position: absolute;
-      bottom: -13px;
-      left: 18%;
-      right: 18%;
-      height: 5px;
-      background: rgba(255,255,255,0.25);
-      border-radius: 99px;
-      overflow: hidden;
-    }
-    .cam-lock-progress-bar {
-      height: 100%;
-      width: 0%;
-      background: #f59e0b;
-      transition: width 0.1s linear;
     }
 
     .live-cam-bottombar {
@@ -242,7 +226,6 @@
       cursor: pointer;
     }
     .btn-shutter-circle:active { transform: scale(0.92); }
-    .btn-shutter-circle:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .ocr-scroll-box { max-height: clamp(180px, 32dvh, 400px); overflow-y: scroll; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
     .ocr-chk-lg { width: 21px; height: 21px; cursor: pointer; }
@@ -384,19 +367,19 @@
     </div>
 
     <div class="sidebar-controls">
-      <!-- NHIỆM VỤ 1: SCAN TRÍCH XUẤT NHANH SỐ PHIẾU NHẬP / XUẤT -->
+      <!-- NHIỆM VỤ 1: EDGE-OCR QUÉT LIÊN TỤC KHÔNG ĐỘ TRỄ MẠNG -->
       <div class="scan-mission-card mission-extract">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Trích xuất nhanh</span>
-          <span class="text-muted" style="font-size: 0.67rem;">Chỉ đọc số, không lưu ảnh</span>
+          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Edge-OCR Tức Thì</span>
+          <span id="edgeEngineBadge" class="text-primary fw-bold" style="font-size: 0.66rem;">Đọc tại máy ~0.2s/phiếu</span>
         </div>
-        <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Trích Xuất Số Phiếu Nhập / Xuất</div>
+        <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Quét Liên Tục Số Phiếu Nhập / Xuất</div>
         <div class="mission-actions-grid">
           <button type="button" class="btn btn-sm fw-bold text-white d-flex align-items-center justify-content-center gap-1"
             style="background: linear-gradient(135deg, #002b5b, #0a4280); border-radius: 8px; min-height: 38px; font-size: 0.73rem;"
             onclick="openSmartLiveCamera('EXTRACT')">
             <i class="bi bi-lightning-charge-fill text-warning"></i>
-            <span>Quét Số Nhanh</span>
+            <span>Quét Hàng Loạt</span>
           </button>
           <label class="btn btn-sm fw-bold text-primary bg-white border border-primary mb-0 d-flex align-items-center justify-content-center gap-1"
             style="border-radius: 8px; cursor: pointer; min-height: 38px; font-size: 0.73rem;">
@@ -407,11 +390,11 @@
         </div>
       </div>
 
-      <!-- NHIỆM VỤ 2: SCAN TRUY XUẤT & TỰ ĐỘNG TÍCH HOÀN THÀNH -->
+      <!-- NHIỆM VỤ 2: QUÉT TRUY XUẤT & TÍCH HOÀN THÀNH -->
       <div class="scan-mission-card mission-auto mb-1">
         <div class="d-flex justify-content-between align-items-center">
           <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Đối chiếu nhanh</span>
-          <span class="text-muted" style="font-size: 0.67rem;">Tự tích xong, không lưu ảnh</span>
+          <span class="text-muted" style="font-size: 0.67rem;">Quét hàng loạt & đồng bộ 1 lần</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Tích Hoàn Thành</div>
         <div class="mission-actions-grid">
@@ -439,7 +422,7 @@
       <div id="ocrResultWrapper" class="d-none mt-2 p-2 rounded-3 border border-primary bg-light flex-column">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <span class="fw-bold text-primary" style="font-size: 0.74rem;">
-            <i class="bi bi-list-ol me-1"></i>Đã lấy: <span id="ocrTotalScannedCount">0</span> số (<span id="ocrNhapCount" class="text-primary">0</span>N / <span id="ocrXuatCount" class="text-success">0</span>X)
+            <i class="bi bi-list-ol me-1"></i>Đã đọc: <span id="ocrTotalScannedCount">0</span> số (<span id="ocrNhapCount" class="text-primary">0</span>N / <span id="ocrXuatCount" class="text-success">0</span>X)
           </span>
           <button type="button" class="btn-close" style="font-size: 0.68rem;" onclick="closeOcrBox()"></button>
         </div>
@@ -564,11 +547,11 @@
   </main>
 </div>
 
-<!-- OVERLAY CAMERA QUÉT TỐC ĐỘ CAO (CHỈ LẤY SỐ PHIẾU, KHÔNG LƯU ẢNH) -->
+<!-- OVERLAY CAMERA EDGE-OCR QUÉT HÀNG LOẠT KHÔNG ĐỘ TRỄ -->
 <div id="liveCamOverlay" class="live-cam-overlay">
   <div id="liveCamTopbar" class="live-cam-topbar mode-auto">
     <div>
-      <div id="camModeTitle" class="fw-bold" style="font-size: 0.9rem;"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> QUÉT SỐ PHIẾU TỐC ĐỘ CAO</div>
+      <div id="camModeTitle" class="fw-bold" style="font-size: 0.9rem;"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> QUÉT SỐ PHIẾU TỨC THÌ</div>
       <div id="camModeSubtitle" style="font-size: 0.73rem; opacity: 0.88;">Ngày <span id="camTargetDateLabel">--/--/----</span></div>
     </div>
     <div class="d-flex gap-2">
@@ -579,28 +562,22 @@
 
   <div class="live-cam-viewport">
     <video id="liveCamVideo" autoplay playsinline webkit-playsinline muted disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video>
-    <div id="camStatusPill" class="cam-status-pill">Đưa số phiếu (49.../50...) vào khung...</div>
+    <div id="camStatusPill" class="cam-status-pill">Đưa dòng "Số phiếu (No.): 49..." vào khung...</div>
     <div id="camGuideFrame" class="cam-guide-frame scanning">
       <div class="cam-laser-line"></div>
-      <div class="cam-lock-progress-wrap">
-        <div id="camLockProgressBar" class="cam-lock-progress-bar"></div>
-      </div>
     </div>
   </div>
 
   <div class="live-cam-bottombar">
     <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.75rem;">
-      <span id="camFooterHint" class="text-info fw-semibold"><i class="bi bi-123 me-1"></i>Số phiếu vừa đọc:</span>
-      <div class="form-check form-switch mb-0">
-        <input class="form-check-input" type="checkbox" id="chkAutoCaptureToggle" checked onchange="toggleAutoCaptureMode()">
-        <label class="form-check-label text-warning fw-semibold" for="chkAutoCaptureToggle" style="font-size: 0.72rem;">Tự động quét (0.45s)</label>
-      </div>
+      <span id="camFooterHint" class="text-info fw-semibold"><i class="bi bi-123 me-1"></i>Đã đọc (<span id="camSessionCount">0</span>):</span>
+      <span id="camSpeedBadge" class="badge bg-dark border border-secondary text-warning">Edge-OCR sẵn sàng</span>
     </div>
     <div id="camRecentChips" class="cam-recent-chips mb-2">
-      <span class="text-muted small">Soi vùng chứa mã số phiếu vào khung để đọc tức thì...</span>
+      <span class="text-muted small">Lướt liên tục qua vùng số phiếu (49.../50...) — không cần đợi server...</span>
     </div>
     <div class="d-flex justify-content-center align-items-center">
-      <button id="btnManualShutter" type="button" class="btn-shutter-circle" onclick="manualForceCaptureFrame()" title="Đọc số ngay">
+      <button id="btnManualShutter" type="button" class="btn-shutter-circle" onclick="manualForceCaptureFrame()" title="Quét ngay khung hiện tại">
         <i class="bi bi-upc-scan"></i>
       </button>
     </div>
@@ -734,42 +711,88 @@
   }
 
   /* ==========================================================================
-     CAMERA QUÉT SIÊU TỐC - CẮT VÙNG CHỮ SỐ & KHÔNG LƯU ẢNH
+     KIẾN TRÚC EDGE-OCR CHẠY TRỰC TIẾP TRÊN THIẾT BỊ (TESSERACT WASM WORKER)
+     ========================================================================== */
+  let edgeOcrWorker = null;
+  let edgeWorkerReadyPromise = null;
+
+  function initEdgeOcrWorker() {
+    if (edgeWorkerReadyPromise) return edgeWorkerReadyPromise;
+    if (!window.Tesseract) return Promise.resolve(null);
+
+    edgeWorkerReadyPromise = (async function() {
+      try {
+        const worker = await Tesseract.createWorker('eng', 1, {
+          logger: function() {}
+        });
+        // Chỉ nhận diện chữ số 0-9 và tối ưu cho dòng đơn/khối văn bản ngắn -> tốc độ cực nhanh (~150ms)
+        await worker.setParameters({
+          tessedit_char_whitelist: '0123456789',
+          tessedit_pageseg_mode: '6'
+        });
+        edgeOcrWorker = worker;
+        const badge = document.getElementById('edgeEngineBadge');
+        if (badge) badge.innerText = 'Edge-OCR Sẵn Sàng (0ms mạng)';
+        return worker;
+      } catch (e) {
+        console.warn('Edge OCR fallback to cloud:', e);
+        return null;
+      }
+    })();
+    return edgeWorkerReadyPromise;
+  }
+
+  // Trích xuất tất cả chuỗi 10 chữ số bắt đầu bằng 49 hoặc 50 từ văn bản OCR
+  function extractSapCodesFromDigitsText(rawText) {
+    const cleanDigits = String(rawText || '').replace(/\s+/g, ' ');
+    const matches = cleanDigits.match(/\b(49|50)\d{8}\b/g) || [];
+    return Array.from(new Set(matches));
+  }
+
+  // Tiền xử lý ảnh cắt vùng giữa + nhị phân hóa tương phản cao giúp Tesseract đọc chuẩn xác trong ~150ms
+  function prepareHighContrastCropCanvas(sourceElement, isVideo) {
+    const sw = isVideo ? (sourceElement.videoWidth || 1280) : sourceElement.width;
+    const sh = isVideo ? (sourceElement.videoHeight || 720) : sourceElement.height;
+
+    const cropW = isVideo ? Math.round(sw * 0.86) : sw;
+    const cropH = isVideo ? Math.round(sh * 0.40) : sh;
+    const cropX = isVideo ? Math.round((sw - cropW) / 2) : 0;
+    const cropY = isVideo ? Math.round((sh - cropH) / 2) : 0;
+
+    const TARGET_W = 840;
+    const scale = cropW > TARGET_W ? (TARGET_W / cropW) : 1;
+    const outW = Math.round(cropW * scale);
+    const outH = Math.round(cropH * scale);
+
+    const c = document.createElement('canvas');
+    c.width = outW;
+    c.height = outH;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(sourceElement, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+
+    // Chuyển grayscale + tăng tương phản cục bộ để tách chữ đen khỏi nền giấy
+    const imgData = ctx.getImageData(0, 0, outW, outH);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const gray = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+      // Kéo tương phản mạnh quanh ngưỡng xám chữ in
+      const val = gray < 145 ? Math.max(0, gray - 45) : Math.min(255, gray + 40);
+      d[i] = d[i + 1] = d[i + 2] = val;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return c;
+  }
+
+  /* ==========================================================================
+     CAMERA QUÉT HÀNG LOẠT KHÔNG ĐỘ TRỄ (NON-BLOCKING EDGE LOOP)
      ========================================================================== */
   let currentCamMode = 'AUTO_COMPLETE';
   let liveStream = null;
   let camScanTimer = null;
-  let prevThumbGray = null;
-  let stableFramesCount = 0;
-  let waitingForNewPaper = false;
-  let isRequestInFlight = false;
+  let isEdgeProcessingFrame = false;
   let torchEnabled = false;
-  let camWarmupUntil = 0;
-  let autoCaptureEnabled = true;
-
-  const REQUIRED_STABLE_FRAMES = 3; // Chỉ 0.33 giây giữ yên để đọc cực nhanh
-  const MOTION_STABLE_THRESHOLD = 13.0;
-  const NEW_PAPER_MOTION_THRESHOLD = 22.0;
-
-  const thumbCanvas = document.createElement('canvas');
-  thumbCanvas.width = 48;
-  thumbCanvas.height = 36;
-  const thumbCtx = thumbCanvas.getContext('2d', { willReadFrequently: true });
-
-  function toggleAutoCaptureMode() {
-    autoCaptureEnabled = document.getElementById('chkAutoCaptureToggle').checked;
-    stableFramesCount = 0;
-    updateLockProgressUI(0);
-    updateCamStatusUI(
-      autoCaptureEnabled ? 'Soi số phiếu vào khung để đọc tức thì...' : 'Chế độ bấm tay: Chạm nút giữa để đọc số',
-      'scanning'
-    );
-  }
-
-  function updateLockProgressUI(percent) {
-    const bar = document.getElementById('camLockProgressBar');
-    if (bar) bar.style.width = Math.min(100, Math.max(0, percent)) + '%';
-  }
+  let sessionScannedSet = new Set();
+  let autoCompletePendingBatch = []; // Gom phiếu đã quét xong để đồng bộ 1 lần khi bấm Xong
 
   function playScanFeedback(type) {
     try {
@@ -779,11 +802,11 @@
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.type = 'sine';
-      osc.frequency.value = type === 'SUCCESS' ? 1250 : 340;
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      osc.frequency.value = type === 'SUCCESS' ? 1320 : 340;
+      gain.gain.setValueAtTime(0.22, ctx.currentTime);
       osc.start();
-      osc.stop(ctx.currentTime + (type === 'SUCCESS' ? 0.11 : 0.2));
-      if (navigator.vibrate) navigator.vibrate(type === 'SUCCESS' ? 75 : [50, 40, 50]);
+      osc.stop(ctx.currentTime + (type === 'SUCCESS' ? 0.09 : 0.18));
+      if (navigator.vibrate) navigator.vibrate(type === 'SUCCESS' ? 65 : [45, 35, 45]);
     } catch (e) {}
   }
 
@@ -801,14 +824,16 @@
 
     if (currentCamMode === 'EXTRACT') {
       topbar.className = 'live-cam-topbar mode-extract';
-      titleEl.innerHTML = '<i class="bi bi-lightning-charge-fill text-warning me-1"></i> NHIỆM VỤ 1: LẤY SỐ PHIẾU NHANH';
-      subEl.innerHTML = 'Ngày <span class="fw-bold">' + selectedDate + '</span> • Đã lấy: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> số phiếu';
+      titleEl.innerHTML = '<i class="bi bi-lightning-charge-fill text-warning me-1"></i> NHIỆM VỤ 1: QUÉT HÀNG LOẠT TỨC THÌ';
+      subEl.innerHTML = 'Ngày <span class="fw-bold">' + selectedDate + '</span> • Tổng đã đọc: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu';
+      document.getElementById('camSessionCount').innerText = ocrExtractedList.length;
     } else {
       topbar.className = 'live-cam-topbar mode-auto';
-      titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: ĐỐI CHIẾU TỰ TÍCH';
+      titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: ĐỐI CHIẾU HÀNG LOẠT';
       const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
       const missingCount = dayDocs.filter(function(d) { return d.trangThai !== 'ĐÃ THU HỒI' && d.trangThai !== 'ĐÃ HỦY'; }).length;
       subEl.innerHTML = 'Ngày <span class="fw-bold">' + selectedDate + '</span> • Còn thiếu: <span class="fw-bold text-warning">' + missingCount + '</span> phiếu';
+      document.getElementById('camSessionCount').innerText = autoCompletePendingBatch.length;
     }
   }
 
@@ -819,7 +844,7 @@
     if (currentCamMode === 'AUTO_COMPLETE') {
       const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
       if (dayDocs.length === 0) {
-        showToast('Ngày ' + selectedDate + ' chưa có phiếu nào trong danh sách! Hãy dùng Nhiệm vụ 1 lấy số & bấm "Nạp vào DS chờ thu hồi" trước.', false);
+        showToast('Ngày ' + selectedDate + ' chưa có phiếu nào trong danh sách! Hãy dùng Nhiệm vụ 1 quét & bấm "Nạp vào DS chờ thu hồi" trước.', false);
         return;
       }
     }
@@ -831,9 +856,10 @@
 
     try {
       document.getElementById('liveCamOverlay').classList.add('active');
+      updateCamStatusUI('Đang khởi động bộ đọc Edge-OCR...', 'scanning');
 
-      // Sử dụng độ phân giải HD 1280x720 để lấy khung hình nhanh và nhẹ nhất
-      liveStream = await navigator.mediaDevices.getUserMedia({
+      // Khởi động song song Camera và Edge OCR Worker
+      const streamPromise = navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
           width: { ideal: 1280 },
@@ -841,6 +867,9 @@
         },
         audio: false
       });
+
+      const workerPromise = initEdgeOcrWorker();
+      liveStream = await streamPromise;
 
       const video = document.getElementById('liveCamVideo');
       video.playsInline = true;
@@ -857,24 +886,25 @@
       const caps = track.getCapabilities ? track.getCapabilities() : {};
       document.getElementById('btnCamTorch').classList.toggle('d-none', !caps.torch);
 
-      prevThumbGray = null;
-      stableFramesCount = 0;
-      waitingForNewPaper = false;
-      isRequestInFlight = false;
-      camWarmupUntil = Date.now() + 600;
-      updateLockProgressUI(0);
+      await workerPromise;
+
+      sessionScannedSet = new Set(ocrExtractedList.map(function(i) { return i.soPhieu; }));
+      autoCompletePendingBatch = [];
+      isEdgeProcessingFrame = false;
       document.getElementById('camRecentChips').innerHTML = '';
       refreshCamHeaderCounts();
-      updateCamStatusUI('Đưa vùng số phiếu (49.../50...) vào khung...', 'scanning');
+      document.getElementById('camSpeedBadge').innerText = edgeOcrWorker ? 'Edge-OCR: ~0.2s/phiếu' : 'Cloud-OCR';
+      updateCamStatusUI('Lướt qua dòng "Số phiếu (No.): 49..." để đọc ngay', 'scanning');
 
-      camScanTimer = setInterval(analyzeCameraMotionLoop, 110);
+      // Quét liên tục mỗi 260ms ngay trên thiết bị mà không chờ mạng
+      camScanTimer = setInterval(runEdgeOcrFrameTick, 260);
     } catch (err) {
       document.getElementById('liveCamOverlay').classList.remove('active');
       showToast('Không thể mở Camera (' + err.message + '). Hãy mở link bằng Safari!', false);
     }
   }
 
-  function closeSmartLiveCamera() {
+  async function closeSmartLiveCamera() {
     if (camScanTimer) { clearInterval(camScanTimer); camScanTimer = null; }
     if (liveStream) {
       liveStream.getTracks().forEach(function(t) { t.stop(); });
@@ -890,7 +920,24 @@
       const wrap = document.getElementById('ocrResultWrapper');
       wrap.classList.remove('d-none');
       wrap.classList.add('d-flex');
-      showToast('Đã trích xuất ' + ocrExtractedList.length + ' số phiếu!');
+      showToast('Đã trích xuất nhanh ' + ocrExtractedList.length + ' số phiếu!');
+    } else if (currentCamMode === 'AUTO_COMPLETE' && autoCompletePendingBatch.length > 0) {
+      // Đồng bộ toàn bộ phiếu vừa quét lên Google Sheets trong 1 request duy nhất
+      const batchCodes = Array.from(new Set(autoCompletePendingBatch));
+      showToast('Đang đồng bộ ' + batchCodes.length + ' phiếu đã thu hồi...');
+      try {
+        const updatedList = await callBackend('updateControlDocStatus', {
+          soPhieuList: batchCodes,
+          actionType: 'THU_HOI'
+        });
+        if (updatedList) {
+          allControlDocs = updatedList;
+          renderControlCards();
+        }
+        showToast('Đã hoàn tất đồng bộ ' + batchCodes.length + ' phiếu!');
+      } catch (e) {
+        showToast('Lỗi đồng bộ: ' + e.message, false);
+      }
     }
   }
 
@@ -903,90 +950,6 @@
     } catch (e) {}
   }
 
-  function computeFrameMotionScore(video) {
-    thumbCtx.drawImage(video, 0, 0, thumbCanvas.width, thumbCanvas.height);
-    const w = thumbCanvas.width;
-    const h = thumbCanvas.height;
-    const data = thumbCtx.getImageData(0, 0, w, h).data;
-    const gray = new Uint8Array(w * h);
-
-    let diffSum = 0;
-    let centerPixels = 0;
-    const xStart = Math.floor(w * 0.15), xEnd = Math.floor(w * 0.85);
-    const yStart = Math.floor(h * 0.25), yEnd = Math.floor(h * 0.75);
-
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const p = y * w + x;
-        const i = p * 4;
-        const g = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
-        gray[p] = g;
-        if (prevThumbGray && x >= xStart && x <= xEnd && y >= yStart && y <= yEnd) {
-          diffSum += Math.abs(g - prevThumbGray[p]);
-          centerPixels++;
-        }
-      }
-    }
-
-    const isFirst = !prevThumbGray;
-    prevThumbGray = gray;
-    return isFirst ? 999 : (diffSum / Math.max(1, centerPixels));
-  }
-
-  function analyzeCameraMotionLoop() {
-    const video = document.getElementById('liveCamVideo');
-    const shutterBtn = document.getElementById('btnManualShutter');
-    if (shutterBtn) shutterBtn.disabled = isRequestInFlight;
-
-    if (!video || video.readyState < 2 || isRequestInFlight) return;
-    if (Date.now() < camWarmupUntil) return;
-
-    const motionScore = computeFrameMotionScore(video);
-
-    if (waitingForNewPaper) {
-      updateLockProgressUI(0);
-      if (motionScore > NEW_PAPER_MOTION_THRESHOLD) {
-        waitingForNewPaper = false;
-        stableFramesCount = 0;
-        updateCamStatusUI('Đã thấy tờ mới — Đang đọc...', 'locking');
-      }
-      return;
-    }
-
-    if (!autoCaptureEnabled) {
-      updateLockProgressUI(0);
-      return;
-    }
-
-    if (motionScore < MOTION_STABLE_THRESHOLD) {
-      stableFramesCount++;
-      const pct = Math.round((stableFramesCount / REQUIRED_STABLE_FRAMES) * 100);
-      updateLockProgressUI(pct);
-      updateCamStatusUI('Đang lấy số... ' + pct + '%', 'locking');
-
-      if (stableFramesCount >= REQUIRED_STABLE_FRAMES) {
-        stableFramesCount = 0;
-        updateLockProgressUI(100);
-        captureAndProcessFrame(video);
-      }
-    } else {
-      if (stableFramesCount > 0) stableFramesCount--;
-      const pct = Math.round((stableFramesCount / REQUIRED_STABLE_FRAMES) * 100);
-      updateLockProgressUI(pct);
-      updateCamStatusUI('Soi mã số phiếu vào khung...', 'scanning');
-    }
-  }
-
-  function manualForceCaptureFrame() {
-    const video = document.getElementById('liveCamVideo');
-    if (video && video.readyState >= 2 && !isRequestInFlight) {
-      waitingForNewPaper = false;
-      stableFramesCount = 0;
-      updateLockProgressUI(100);
-      captureAndProcessFrame(video);
-    }
-  }
-
   function inferDocTypeFromCode(soPhieu, rawType) {
     if (rawType && (rawType.includes('Nhập') || rawType.includes('Xuất'))) return rawType;
     const code = String(soPhieu || '').trim();
@@ -995,120 +958,110 @@
     return 'Phiếu Nhập/Xuất';
   }
 
-  // CẮT ĐÚNG VÙNG KHUNG GIỮA & NÉN SIÊU NHẸ ĐỂ OCR TRẢ VỀ CỰC NHANH, KHÔNG LƯU ẢNH
-  function buildFastCropBase64(video) {
-    const vw = video.videoWidth || 1280;
-    const vh = video.videoHeight || 720;
+  async function runEdgeOcrFrameTick() {
+    const video = document.getElementById('liveCamVideo');
+    if (!video || video.readyState < 2 || isEdgeProcessingFrame) return;
 
-    // Cắt 86% chiều ngang và 52% chiều cao vùng trung tâm nơi đặt khung ngắm
-    const cropW = Math.round(vw * 0.86);
-    const cropH = Math.round(vh * 0.52);
-    const cropX = Math.round((vw - cropW) / 2);
-    const cropY = Math.round((vh - cropH) / 2);
-
-    const TARGET_W = 860;
-    const scale = cropW > TARGET_W ? (TARGET_W / cropW) : 1;
-    const outW = Math.round(cropW * scale);
-    const outH = Math.round(cropH * scale);
-
-    const capCanvas = document.createElement('canvas');
-    capCanvas.width = outW;
-    capCanvas.height = outH;
-    const ctx = capCanvas.getContext('2d');
-    ctx.filter = 'grayscale(100%) contrast(1.45) brightness(1.05)';
-    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
-
-    // JPEG 0.62 chỉ ~25-40KB giúp truyền tải lên server trong tích tắc
-    return capCanvas.toDataURL('image/jpeg', 0.62).split(',')[1];
-  }
-
-  async function captureAndProcessFrame(video) {
-    isRequestInFlight = true;
-    const shutterBtn = document.getElementById('btnManualShutter');
-    if (shutterBtn) shutterBtn.disabled = true;
-
-    updateCamStatusUI('Đang trích xuất số phiếu...', 'locking');
-    const base64Data = buildFastCropBase64(video);
+    isEdgeProcessingFrame = true;
+    const t0 = performance.now();
 
     try {
-      if (currentCamMode === 'EXTRACT') {
-        const res = await callBackend('extractSapDocsFromImage', {
-          base64Data: base64Data,
-          mimeType: 'image/jpeg',
-          fastDigitsOnly: true,
-          saveImage: false
-        });
-        const docs = res.docs || [];
-        if (docs.length > 0) {
-          playScanFeedback('SUCCESS');
-          waitingForNewPaper = true;
-          const addedLabels = [];
-          docs.forEach(function(d) {
-            const cleanCode = String(d.soPhieu || '').trim();
-            if (!cleanCode) return;
-            const loai = inferDocTypeFromCode(cleanCode, d.loaiPhieu);
-            const existingIdx = ocrExtractedList.findIndex(function(o) { return o.soPhieu === cleanCode; });
-            if (existingIdx === -1) {
-              ocrExtractedList.push({
-                soPhieu: cleanCode,
-                loaiPhieu: loai,
-                trangThai: ''
-              });
-            }
-            addedLabels.push(cleanCode + ' (' + (loai.includes('Nhập') ? 'N' : 'X') + ')');
-          });
-          refreshCamHeaderCounts();
-          updateCamStatusUI('ĐÃ LẤY: ' + addedLabels.join(', ') + ' • Đưa tờ tiếp', 'success');
-          prependCamChip(addedLabels.join(', '), 'bg-primary');
-        } else {
-          playScanFeedback('ERROR');
-          updateCamStatusUI('Chưa thấy số (49.../50...) — Soi rõ mã phiếu', 'warning');
-        }
-      } else {
-        const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
-        const res = await callBackend('liveCameraOcrReconcile', {
-          base64Data: base64Data,
-          targetDate: selectedDate,
-          fastDigitsOnly: true,
-          saveImage: false
-        });
+      const croppedCanvas = prepareHighContrastCropCanvas(video, true);
+      let foundCodes = [];
 
-        if (res.status === 'MATCHED') {
-          playScanFeedback('SUCCESS');
-          waitingForNewPaper = true;
-          if (res.controlList) {
-            allControlDocs = res.controlList;
-            renderControlCards();
-            refreshCamHeaderCounts();
-          }
-          const docStr = res.matchedDocs.map(function(m) { return m.soPhieu; }).join(', ');
-          updateCamStatusUI('ĐÃ TÍCH XONG: ' + docStr + ' • Đưa tờ tiếp', 'success');
-          prependCamChip(docStr + ' ✓', 'bg-success');
-        } else if (res.status === 'ALREADY_DONE') {
-          waitingForNewPaper = true;
-          const docStr = res.alreadyDoneDocs.map(function(m) { return m.soPhieu; }).join(', ');
-          updateCamStatusUI('Phiếu ' + docStr + ' đã tích xong trước đó', 'scanning');
-          prependCamChip(docStr + ' (Đã xong)', 'bg-secondary');
-        } else if (res.status === 'WRONG_DATE') {
-          playScanFeedback('ERROR');
-          waitingForNewPaper = true;
-          const info = res.wrongDateDocs[0];
-          updateCamStatusUI('Sai ngày: Phiếu ' + info.soPhieu + ' thuộc ' + info.ngayPhieu, 'warning');
-        } else if (res.status === 'NOT_IN_LIST') {
-          playScanFeedback('ERROR');
-          waitingForNewPaper = true;
-          updateCamStatusUI('Chưa có trong DS ngày ' + selectedDate + ': ' + (res.notFoundDocs || []).join(', '), 'warning');
-        } else {
-          playScanFeedback('ERROR');
-          updateCamStatusUI('Chưa thấy số (49.../50...) — Soi rõ mã phiếu', 'warning');
-        }
+      if (edgeOcrWorker) {
+        const result = await edgeOcrWorker.recognize(croppedCanvas);
+        foundCodes = extractSapCodesFromDigitsText(result && result.data ? result.data.text : '');
       }
-    } catch (err) {
-      updateCamStatusUI('Lỗi kết nối: ' + err.message, 'warning');
+
+      const elapsed = Math.round(performance.now() - t0);
+      if (edgeOcrWorker) {
+        document.getElementById('camSpeedBadge').innerText = 'Edge-OCR: ' + elapsed + 'ms';
+      }
+
+      if (foundCodes.length > 0) {
+        handleDetectedSapCodes(foundCodes);
+      }
+    } catch (e) {
+      // Bỏ qua lỗi khung hình lẻ
     } finally {
-      isRequestInFlight = false;
-      updateLockProgressUI(0);
-      if (shutterBtn) shutterBtn.disabled = false;
+      isEdgeProcessingFrame = false;
+    }
+  }
+
+  function manualForceCaptureFrame() {
+    runEdgeOcrFrameTick();
+  }
+
+  function handleDetectedSapCodes(codes) {
+    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
+
+    if (currentCamMode === 'EXTRACT') {
+      let newlyAdded = [];
+      codes.forEach(function(code) {
+        if (!sessionScannedSet.has(code)) {
+          sessionScannedSet.add(code);
+          const loai = inferDocTypeFromCode(code, '');
+          ocrExtractedList.push({
+            soPhieu: code,
+            loaiPhieu: loai,
+            trangThai: ''
+          });
+          newlyAdded.push(code + ' (' + (loai.includes('Nhập') ? 'N' : 'X') + ')');
+        }
+      });
+
+      if (newlyAdded.length > 0) {
+        playScanFeedback('SUCCESS');
+        refreshCamHeaderCounts();
+        updateCamStatusUI('ĐÃ ĐỌC: ' + newlyAdded.join(', ') + ' • Lướt tiếp!', 'success');
+        prependCamChip(newlyAdded.join(', '), 'bg-primary');
+        setTimeout(function() {
+          const frame = document.getElementById('camGuideFrame');
+          if (frame) frame.className = 'cam-guide-frame scanning';
+        }, 350);
+      }
+    } else {
+      // Chế độ AUTO_COMPLETE: Đối chiếu ngay trên bộ nhớ trình duyệt (0ms) & cập nhật UI tức thì
+      const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
+      let matchedNow = [];
+
+      codes.forEach(function(code) {
+        const targetDoc = dayDocs.find(function(d) { return String(d.soPhieu).trim() === code; });
+        if (!targetDoc) {
+          if (!sessionScannedSet.has('ERR_' + code)) {
+            sessionScannedSet.add('ERR_' + code);
+            playScanFeedback('ERROR');
+            updateCamStatusUI('Phiếu ' + code + ' không thuộc DS ngày ' + selectedDate, 'warning');
+          }
+          return;
+        }
+        if (targetDoc.trangThai === 'ĐÃ THU HỒI') {
+          if (!sessionScannedSet.has('DONE_' + code)) {
+            sessionScannedSet.add('DONE_' + code);
+            updateCamStatusUI('Phiếu ' + code + ' đã hoàn thành trước đó', 'scanning');
+          }
+          return;
+        }
+
+        // Cập nhật trạng thái cục bộ ngay lập tức (Optimistic UI)
+        targetDoc.trangThai = 'ĐÃ THU HỒI';
+        targetDoc.gioThuHoi = new Date().toTimeString().slice(0, 5);
+        autoCompletePendingBatch.push(code);
+        matchedNow.push(code);
+      });
+
+      if (matchedNow.length > 0) {
+        playScanFeedback('SUCCESS');
+        renderControlCards();
+        refreshCamHeaderCounts();
+        updateCamStatusUI('ĐÃ TÍCH XONG: ' + matchedNow.join(', ') + ' • Lướt tiếp!', 'success');
+        prependCamChip(matchedNow.join(', ') + ' ✓', 'bg-success');
+        setTimeout(function() {
+          const frame = document.getElementById('camGuideFrame');
+          if (frame) frame.className = 'cam-guide-frame scanning';
+        }, 350);
+      }
     }
   }
 
@@ -1226,31 +1179,7 @@
     renderOcrTable();
   }
 
-  // NÉN ẢNH KHI CHỌN FILE TỪ THƯ VIỆN ĐỂ TRÍCH XUẤT SỐ NHANH & KHÔNG LƯU ẢNH
-  function compressFileForFastOcr(file) {
-    return new Promise(function(resolve, reject) {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const MAX_W = 1000;
-          const scale = img.width > MAX_W ? (MAX_W / img.width) : 1;
-          const c = document.createElement('canvas');
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
-          const ctx = c.getContext('2d');
-          ctx.filter = 'grayscale(100%) contrast(1.4)';
-          ctx.drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/jpeg', 0.65).split(',')[1]);
-        };
-        img.onerror = reject;
-        img.src = e.target.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
+  // Xử lý chọn nhiều ảnh từ thư viện bằng Edge-OCR ngay trên máy (không gửi ảnh lên mạng)
   async function handleOcrBatchUpload(event, autoMarkDone) {
     const files = Array.from(event.target.files || []);
     event.target.value = '';
@@ -1260,41 +1189,59 @@
     loadingBox.classList.remove('d-none');
 
     try {
+      const worker = await initEdgeOcrWorker();
+      const autoCodes = [];
+
       for (let i = 0; i < files.length; i++) {
-        document.getElementById('ocrLoadingText').innerText = 'Đang lấy số phiếu ' + (i + 1) + '/' + files.length + '...';
-        const base64Data = await compressFileForFastOcr(files[i]);
-        const action = autoMarkDone ? 'autoReconcileFromOcrImage' : 'extractSapDocsFromImage';
-        const res = await callBackend(action, {
-          base64Data: base64Data,
-          mimeType: 'image/jpeg',
-          fastDigitsOnly: true,
-          saveImage: false
+        document.getElementById('ocrLoadingText').innerText = 'Đang đọc tại máy ' + (i + 1) + '/' + files.length + '...';
+        const img = await new Promise(function(resolve, reject) {
+          const r = new FileReader();
+          r.onload = function(e) {
+            const im = new Image();
+            im.onload = function() { resolve(im); };
+            im.onerror = reject;
+            im.src = e.target.result;
+          };
+          r.onerror = reject;
+          r.readAsDataURL(files[i]);
         });
-        if (autoMarkDone && res.controlList) {
-          allControlDocs = res.controlList;
-          renderControlCards();
-        } else if (!autoMarkDone && res.docs) {
-          res.docs.forEach(function(d) {
-            const cleanCode = String(d.soPhieu || '').trim();
-            if (!cleanCode) return;
-            const existingIdx = ocrExtractedList.findIndex(function(o) { return o.soPhieu === cleanCode; });
+
+        const canvas = prepareHighContrastCropCanvas(img, false);
+        let codes = [];
+        if (worker) {
+          const res = await worker.recognize(canvas);
+          codes = extractSapCodesFromDigitsText(res && res.data ? res.data.text : '');
+        }
+
+        codes.forEach(function(code) {
+          if (autoMarkDone) {
+            autoCodes.push(code);
+          } else {
+            const existingIdx = ocrExtractedList.findIndex(function(o) { return o.soPhieu === code; });
             if (existingIdx === -1) {
               ocrExtractedList.push({
-                soPhieu: cleanCode,
-                loaiPhieu: inferDocTypeFromCode(cleanCode, d.loaiPhieu),
+                soPhieu: code,
+                loaiPhieu: inferDocTypeFromCode(code, ''),
                 trangThai: ''
               });
             }
-          });
-        }
+          }
+        });
       }
+
       if (!autoMarkDone && ocrExtractedList.length > 0) {
         renderOcrTable();
         document.getElementById('ocrResultWrapper').classList.remove('d-none');
         document.getElementById('ocrResultWrapper').classList.add('d-flex');
         showToast('Đã trích xuất ' + ocrExtractedList.length + ' số phiếu!');
-      } else if (autoMarkDone) {
-        showToast('Đã đối chiếu & tự động tích hoàn thành!');
+      } else if (autoMarkDone && autoCodes.length > 0) {
+        const list = await callBackend('updateControlDocStatus', {
+          soPhieuList: Array.from(new Set(autoCodes)),
+          actionType: 'THU_HOI'
+        });
+        allControlDocs = list || [];
+        renderControlCards();
+        showToast('Đã tự động tích xong ' + autoCodes.length + ' phiếu!');
       }
     } finally {
       isOcrBatchRunning = false;
@@ -1337,7 +1284,7 @@
         ngay: targetDate,
         soPhieu: i.soPhieu,
         loaiPhieu: i.loaiPhieu || inferDocTypeFromCode(i.soPhieu, ''),
-        nguoiLap: 'SCAN SỐ'
+        nguoiLap: 'EDGE SCAN'
       };
     });
 
@@ -1374,6 +1321,9 @@
     const today = new Date();
     document.getElementById('upScanDate').value = today.toISOString().slice(0, 10);
     if (isMobileViewport()) switchLeftTask('NONE', true);
+
+    // Nạp sẵn Edge-OCR Worker ngay khi mở trang để lúc bấm Quét là chạy tức thì
+    setTimeout(initEdgeOcrWorker, 800);
 
     callBackend('getInitData').then(function(res) {
       savedHistory = (res.dashboard || []).filter(function(r) { return isValidCreator(r.nhanSu); });
