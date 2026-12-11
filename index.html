@@ -101,8 +101,37 @@
     .scan-list-container { flex: 1; min-height: 95px; overflow-y: auto; padding: 10px 12px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); background: #f8fafc; }
     .scan-file-card, .ctrl-doc-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; transition: all 0.2s ease; }
     .scan-file-card { cursor: pointer; }
-    .ctrl-doc-card.done { background: #f0fdf4; border-color: #bbf7d0; }
-    .ctrl-doc-card.cancelled { background: #f8fafc; border-color: #cbd5e1; opacity: 0.78; }
+    .ctrl-doc-card.pending-top { border-left: 4px solid #ef4444; background: #fff; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.08); }
+    .ctrl-doc-card.done { background: #f0fdf4; border-color: #bbf7d0; border-left: 4px solid #10b981; opacity: 0.92; }
+    .ctrl-doc-card.cancelled { background: #f8fafc; border-color: #cbd5e1; opacity: 0.72; }
+
+    /* Ô TÍCH XONG TRÊN TỪNG THẺ CHỨNG TỪ */
+    .ctrl-done-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #10b981;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .ctrl-done-check-label.is-checked {
+      background: #10b981;
+      color: #ffffff;
+    }
+    .ctrl-done-checkbox {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #047857;
+      margin: 0;
+    }
 
     /* MÀN HÌNH CAMERA EDGE-OCR SIÊU TỐC */
     .live-cam-overlay {
@@ -399,11 +428,11 @@
         </div>
       </div>
 
-      <!-- NHIỆM VỤ 2: ĐỐI CHIẾU TOÀN CỤC MỌI NGÀY & TỰ ĐỘNG TÍCH -->
+      <!-- NHIỆM VỤ 2: ĐỐI CHIẾU TOÀN CỤC MỌI NGÀY & TỰ ĐỘNG TÍCH + LƯU NGAY -->
       <div class="scan-mission-card mission-auto mb-1">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Đối chiếu đa ngày</span>
-          <span class="text-success fw-bold" style="font-size: 0.66rem;">Tự khớp mọi ngày đang chờ</span>
+          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Tự tích & lưu ngay</span>
+          <span class="text-success fw-bold" style="font-size: 0.66rem;">Khớp mọi ngày đang chờ</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Tích Hoàn Thành</div>
         <div class="mission-actions-grid">
@@ -583,7 +612,7 @@
       <span id="camSpeedBadge" class="badge bg-dark border border-secondary text-warning">Edge-OCR sẵn sàng</span>
     </div>
     <div id="camRecentChips" class="cam-recent-chips mb-2">
-      <span class="text-muted small">Lướt liên tục qua vùng số phiếu (49.../50...) — tự khớp mọi ngày...</span>
+      <span class="text-muted small">Lướt liên tục qua vùng số phiếu (49.../50...) — tự tích & lưu ngay...</span>
     </div>
     <div class="d-flex justify-content-center align-items-center">
       <button id="btnManualShutter" type="button" class="btn-shutter-circle" onclick="manualForceCaptureFrame()" title="Quét ngay khung hiện tại">
@@ -814,7 +843,50 @@
   }
 
   /* ==========================================================================
-     CAMERA QUÉT HÀNG LOẠT ĐỐI CHIẾU TOÀN CỤC ĐA NGÀY + PHẢN HỒI TỪNG TỜ
+     HÀNG ĐỢI ĐỒNG BỘ LƯU TỨC THÌ KHI QUÉT HOẶC TÍCH TAY (REAL-TIME AUTO-SAVE)
+     ========================================================================== */
+  let realtimeSyncQueue = [];
+  let isRealtimeSyncRunning = false;
+
+  function enqueueRealtimeCompleteAndSave(codesList, silentToast) {
+    const cleanCodes = Array.from(new Set((codesList || []).map(function(c) { return String(c || '').trim(); }).filter(Boolean)));
+    if (!cleanCodes.length) return;
+    realtimeSyncQueue.push.apply(realtimeSyncQueue, cleanCodes);
+    flushRealtimeSyncQueue(silentToast);
+  }
+
+  async function flushRealtimeSyncQueue(silentToast) {
+    if (isRealtimeSyncRunning || realtimeSyncQueue.length === 0) return;
+    isRealtimeSyncRunning = true;
+
+    const batchToSave = Array.from(new Set(realtimeSyncQueue.splice(0, realtimeSyncQueue.length)));
+    try {
+      const updatedList = await callBackend('updateControlDocStatus', {
+        soPhieuList: batchToSave,
+        actionType: 'THU_HOI'
+      });
+      if (updatedList) {
+        allControlDocs = updatedList;
+        renderControlCards();
+        if (document.getElementById('liveCamOverlay').classList.contains('active')) {
+          refreshCamHeaderCounts();
+        }
+      }
+      if (!silentToast) {
+        showToast('Đã tích XONG & lưu ' + batchToSave.join(', '));
+      }
+    } catch (err) {
+      showToast('Lỗi lưu tự động: ' + err.message, false);
+    } finally {
+      isRealtimeSyncRunning = false;
+      if (realtimeSyncQueue.length > 0) {
+        flushRealtimeSyncQueue(silentToast);
+      }
+    }
+  }
+
+  /* ==========================================================================
+     CAMERA QUÉT HÀNG LOẠT ĐỐI CHIẾU TOÀN CỤC + TỰ TÍCH & LƯU NGAY
      ========================================================================== */
   let currentCamMode = 'AUTO_COMPLETE';
   let liveStream = null;
@@ -826,7 +898,7 @@
   let sessionScannedSet = new Set();
   let lastNotifiedCode = '';
   let lastNotifiedTime = 0;
-  let autoCompletePendingBatch = [];
+  let autoCompleteSessionCount = 0;
   let sessionNewExtractedBatch = [];
   let lastMatchedDateInSession = null;
 
@@ -867,12 +939,12 @@
       document.getElementById('camSessionCount').innerText = ocrExtractedList.length;
     } else {
       topbar.className = 'live-cam-topbar mode-auto';
-      titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: ĐỐI CHIẾU TOÀN CỤC';
+      titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: TỰ TÍCH & LƯU NGAY';
       const totalMissingAllDays = allControlDocs.filter(function(d) {
         return d.trangThai !== 'ĐÃ THU HỒI' && d.trangThai !== 'ĐÃ HỦY';
       }).length;
-      subEl.innerHTML = 'Còn thiếu toàn bộ các ngày: <span class="fw-bold text-warning">' + totalMissingAllDays + '</span> phiếu • Phiên này: <span class="fw-bold text-info">' + autoCompletePendingBatch.length + '</span>';
-      document.getElementById('camSessionCount').innerText = autoCompletePendingBatch.length;
+      subEl.innerHTML = 'Còn thiếu: <span class="fw-bold text-warning">' + totalMissingAllDays + '</span> phiếu • Đã tự tích: <span class="fw-bold text-info">' + autoCompleteSessionCount + '</span>';
+      document.getElementById('camSessionCount').innerText = autoCompleteSessionCount;
     }
   }
 
@@ -923,7 +995,7 @@
       await workerPromise;
 
       sessionScannedSet = new Set(ocrExtractedList.map(function(i) { return i.soPhieu; }));
-      autoCompletePendingBatch = [];
+      autoCompleteSessionCount = 0;
       sessionNewExtractedBatch = [];
       lastMatchedDateInSession = null;
       lastNotifiedCode = '';
@@ -969,22 +1041,8 @@
       if (lastMatchedDateInSession) {
         rebuildMergedDatesAndDropdown(lastMatchedDateInSession);
       }
-      if (autoCompletePendingBatch.length > 0) {
-        const batchCodes = Array.from(new Set(autoCompletePendingBatch));
-        showToast('Đang đồng bộ ' + batchCodes.length + ' phiếu đã thu hồi...');
-        try {
-          const updatedList = await callBackend('updateControlDocStatus', {
-            soPhieuList: batchCodes,
-            actionType: 'THU_HOI'
-          });
-          if (updatedList) {
-            allControlDocs = updatedList;
-            renderControlCards();
-          }
-          showToast('Đã hoàn tất đồng bộ ' + batchCodes.length + ' phiếu!');
-        } catch (e) {
-          showToast('Lỗi đồng bộ: ' + e.message, false);
-        }
+      if (autoCompleteSessionCount > 0) {
+        showToast('Đã tự động tích XONG & lưu ' + autoCompleteSessionCount + ' phiếu!');
       }
     }
   }
@@ -1114,8 +1172,9 @@
         }
       }
     } else {
-      // ĐỐI CHIẾU TOÀN CỤC TRÊN TẤT CẢ CÁC NGÀY (KHÔNG KHÓA 1 NGÀY)
+      // NHIỆM VỤ 2: TỰ ĐỘNG TÍCH XONG & ĐẨY LƯU NGAY LẬP TỨC LÊN GOOGLE SHEETS
       let matchedNow = [];
+      let codesToSaveNow = [];
 
       codes.forEach(function(code) {
         const targetDoc = allControlDocs.find(function(d) { return String(d.soPhieu).trim() === code; });
@@ -1135,7 +1194,7 @@
             lastNotifiedCode = code;
             lastNotifiedTime = now;
             playScanFeedback('WARN');
-            updateCamStatusUI('Phiếu ' + code + ' (' + targetDoc.ngay + ') đã thu hồi trước đó', 'warning', 'pill-warning');
+            updateCamStatusUI('Phiếu ' + code + ' (' + targetDoc.ngay + ') đã tích XONG trước đó', 'warning', 'pill-warning');
           }
           return;
         }
@@ -1150,12 +1209,13 @@
           return;
         }
 
-        // Khớp phiếu đang chờ thu hồi -> Tích hoàn thành ngay lập tức
+        // Cập nhật trạng thái tích XONG ngay trên UI và đẩy vào hàng đợi lưu ngay
         targetDoc.trangThai = 'ĐÃ THU HỒI';
         targetDoc.gioThuHoi = new Date().toTimeString().slice(0, 5);
-        autoCompletePendingBatch.push(code);
+        autoCompleteSessionCount++;
         lastMatchedDateInSession = targetDoc.ngay;
         matchedNow.push(code + ' [' + targetDoc.ngay + ']');
+        codesToSaveNow.push(code);
       });
 
       if (matchedNow.length > 0) {
@@ -1164,8 +1224,12 @@
         playScanFeedback('SUCCESS');
         renderControlCards();
         refreshCamHeaderCounts();
-        updateCamStatusUI('ĐÃ TÍCH XONG: ' + matchedNow.join(', ') + ' • Lướt tiếp!', 'success', 'pill-success');
+        updateCamStatusUI('ĐÃ TÍCH XONG & LƯU: ' + matchedNow.join(', '), 'success', 'pill-success');
         prependCamChip(matchedNow.join(', ') + ' ✓', 'bg-success');
+
+        // Lưu tự động ngay lập tức vào Google Sheets mà không cần đợi bấm Xong
+        enqueueRealtimeCompleteAndSave(codesToSaveNow, true);
+
         setTimeout(function() {
           const frame = document.getElementById('camGuideFrame');
           if (frame) frame.className = 'cam-guide-frame scanning';
@@ -1183,7 +1247,7 @@
   }
 
   /* ==========================================================================
-     CÁC CHỨC NĂNG DASHBOARD, HỒ SƠ SCAN & KIỂM SOÁT CHỨNG TỪ
+     DANH SÁCH KIỂM SOÁT CHỨNG TỪ: ĐẨY CHỜ THU HỒI LÊN TRÊN CÙNG + Ô TÍCH XONG
      ========================================================================== */
   function openDriveEvidencePreview(fileId, soPhieu) {
     if (!fileId) return;
@@ -1219,6 +1283,16 @@
     });
   }
 
+  function getDocSortPriority(trangThai) {
+    const st = String(trangThai || '').trim().toUpperCase();
+    // 0: Các phiếu CHỜ THU HỒI luôn được đẩy lên trên cùng
+    if (st !== 'ĐÃ THU HỒI' && st !== 'ĐÃ HỦY') return 0;
+    // 1: Các phiếu ĐÃ THU HỒI (XONG) xếp ngay bên dưới
+    if (st === 'ĐÃ THU HỒI') return 1;
+    // 2: Các phiếu ĐÃ HỦY xếp cuối cùng
+    return 2;
+  }
+
   function renderControlCards() {
     const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
     document.getElementById('ctrlDateBadge').innerText = selectedDate;
@@ -1235,28 +1309,51 @@
     if (activeCtrlFilter === 'RETURNED') filteredDocs = returnedDocs;
     else if (activeCtrlFilter === 'MISSING') filteredDocs = missingDocs;
 
+    // SẮP XẾP TỰ ĐỘNG: Đẩy toàn bộ phiếu CHỜ THU HỒI lên trên cùng
+    const sortedDocs = filteredDocs.slice().sort(function(a, b) {
+      const pa = getDocSortPriority(a.trangThai);
+      const pb = getDocSortPriority(b.trangThai);
+      if (pa !== pb) return pa - pb;
+      return String(b.soPhieu || '').localeCompare(String(a.soPhieu || ''));
+    });
+
     const container = document.getElementById('controlListContainer');
-    if (filteredDocs.length === 0) {
+    if (sortedDocs.length === 0) {
       container.innerHTML = '<div class="text-center text-muted py-5 small">Chưa có chứng từ nào cho ngày ' + escapeHtml(selectedDate) + '</div>';
       return;
     }
 
-    container.innerHTML = filteredDocs.map(function(d) {
+    container.innerHTML = sortedDocs.map(function(d) {
       const isDone = d.trangThai === 'ĐÃ THU HỒI';
       const isCancelled = d.trangThai === 'ĐÃ HỦY';
-      const badgeHtml = isDone
-        ? '<span class="badge bg-success" style="font-size: 0.67rem;">ĐÃ THU HỒI</span>'
-        : (isCancelled ? '<span class="badge bg-secondary" style="font-size: 0.67rem;">ĐÃ HỦY</span>' : '<span class="badge bg-danger" style="font-size: 0.67rem;">' + escapeHtml(d.trangThai) + '</span>');
+      const isPending = !isDone && !isCancelled;
 
-      const rightAction = isDone
-        ? '<span class="text-success fw-bold" style="font-size: 0.72rem;">' + escapeHtml(d.gioThuHoi) + '</span>'
-        : (isCancelled ? '<span class="text-muted small">Đã hủy</span>' : '<button class="btn btn-success btn-sm py-1 px-2 fw-bold" style="font-size: 0.72rem;" onclick="confirmSingleReturn(\'' + escapeHtml(d.soPhieu) + '\')">Nhận về</button>');
+      const badgeHtml = isDone
+        ? '<span class="badge bg-success" style="font-size: 0.67rem;"><i class="bi bi-check2-all me-1"></i>ĐÃ THU HỒI</span>'
+        : (isCancelled
+          ? '<span class="badge bg-secondary" style="font-size: 0.67rem;">ĐÃ HỦY</span>'
+          : '<span class="badge bg-danger" style="font-size: 0.67rem;"><i class="bi bi-hourglass-split me-1"></i>' + escapeHtml(d.trangThai || 'CHỜ THU HỒI') + '</span>');
+
+      const timeHint = isDone && d.gioThuHoi
+        ? ' • <span class="text-success fw-bold">' + escapeHtml(d.gioThuHoi) + '</span>'
+        : '';
+
+      const rightAction = isCancelled
+        ? '<span class="text-muted small">Đã hủy</span>'
+        : (
+          '<label class="ctrl-done-check-label ' + (isDone ? 'is-checked' : '') + '">' +
+            '<input type="checkbox" class="ctrl-done-checkbox" ' + (isDone ? 'checked' : '') + ' onchange="toggleSingleDocComplete(\'' + escapeHtml(d.soPhieu) + '\', this.checked)">' +
+            '<span>XONG</span>' +
+          '</label>'
+        );
+
+      const cardStateClass = isDone ? 'done' : (isCancelled ? 'cancelled' : 'pending-top');
 
       return (
-        '<div class="ctrl-doc-card ' + (isDone ? 'done' : (isCancelled ? 'cancelled' : '')) + '">' +
-          '<div class="d-flex justify-content-between align-items-center mb-1"><span class="fw-bold text-primary" style="font-size: 0.85rem;">' + escapeHtml(d.soPhieu) + '</span>' + badgeHtml + '</div>' +
+        '<div class="ctrl-doc-card ' + cardStateClass + '">' +
+          '<div class="d-flex justify-content-between align-items-center mb-1"><span class="fw-bold text-primary" style="font-size: 0.86rem;">' + escapeHtml(d.soPhieu) + '</span>' + badgeHtml + '</div>' +
           '<div class="text-muted mb-1" style="font-size: 0.72rem;">' + escapeHtml(d.loaiPhieu) + ' • Nguồn: <b>' + escapeHtml(d.nguoiLap || '-') + '</b></div>' +
-          '<div class="d-flex justify-content-between align-items-center pt-1 border-top"><span class="text-muted" style="font-size: 0.69rem;">' + escapeHtml(d.ngay) + '</span>' + rightAction + '</div>' +
+          '<div class="d-flex justify-content-between align-items-center pt-1 border-top"><span class="text-muted" style="font-size: 0.69rem;">' + escapeHtml(d.ngay) + timeHint + '</span>' + rightAction + '</div>' +
         '</div>'
       );
     }).join('');
@@ -1269,12 +1366,32 @@
     renderControlCards();
   }
 
-  function confirmSingleReturn(soPhieu) {
-    callBackend('updateControlDocStatus', { soPhieuList: [soPhieu], actionType: 'THU_HOI' }).then(function(list) {
-      allControlDocs = list || [];
+  // TỰ TÍCH HOẶC BỎ TÍCH Ô XONG TRỰC TIẾP -> CẬP NHẬT GIAO DIỆN & TỰ ĐỘNG LƯU LẠI
+  function toggleSingleDocComplete(soPhieu, isChecked) {
+    const targetDoc = allControlDocs.find(function(d) { return String(d.soPhieu).trim() === String(soPhieu).trim(); });
+    if (targetDoc) {
+      if (isChecked) {
+        targetDoc.trangThai = 'ĐÃ THU HỒI';
+        targetDoc.gioThuHoi = new Date().toTimeString().slice(0, 5);
+      } else {
+        targetDoc.trangThai = 'CHỜ THU HỒI';
+        targetDoc.gioThuHoi = '';
+      }
       renderControlCards();
-      showToast('Đã thu hồi phiếu ' + soPhieu);
-    });
+    }
+
+    const actionType = isChecked ? 'THU_HOI' : 'CHO_THU_HOI';
+    callBackend('updateControlDocStatus', { soPhieuList: [soPhieu], actionType: actionType })
+      .then(function(list) {
+        if (list) {
+          allControlDocs = list;
+          renderControlCards();
+        }
+        showToast(isChecked ? ('Đã tích XONG & lưu phiếu ' + soPhieu) : ('Đã chuyển phiếu ' + soPhieu + ' về CHỜ THU HỒI'));
+      })
+      .catch(function(err) {
+        showToast('Lỗi cập nhật phiếu ' + soPhieu + ': ' + err.message, false);
+      });
   }
 
   function closeOcrBox() {
@@ -1343,13 +1460,14 @@
         document.getElementById('ocrResultWrapper').classList.add('d-flex');
         showToast('Đã trích xuất ' + ocrExtractedList.length + ' số phiếu!');
       } else if (autoMarkDone && autoCodes.length > 0) {
+        const uniqueCodes = Array.from(new Set(autoCodes));
         const list = await callBackend('updateControlDocStatus', {
-          soPhieuList: Array.from(new Set(autoCodes)),
+          soPhieuList: uniqueCodes,
           actionType: 'THU_HOI'
         });
         allControlDocs = list || [];
         renderControlCards();
-        showToast('Đã tự động tích xong ' + autoCodes.length + ' phiếu!');
+        showToast('Đã tự động tích XONG & lưu ' + uniqueCodes.length + ' phiếu!');
       }
     } finally {
       isOcrBatchRunning = false;
@@ -1402,7 +1520,7 @@
       rebuildMergedDatesAndDropdown(targetDate);
       renderControlCards();
       closeOcrBox();
-      showToast('Đã nạp ' + payload.length + ' số phiếu vào DS chờ thu hồi ngày ' + targetDate + '!');
+      showToast('Đã nạp ' + payload.length + ' số phiếu vào đầu DS chờ thu hồi ngày ' + targetDate + '!');
     } catch (err) {
       showToast('Lỗi nạp danh sách: ' + err.message, false);
     } finally {
