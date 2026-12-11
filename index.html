@@ -148,7 +148,6 @@
       -webkit-appearance: none !important;
     }
 
-    /* KHUNG NGẮM CHUYÊN BIỆT CHO DÒNG SỐ PHIẾU */
     .cam-guide-frame {
       position: absolute;
       width: 88%;
@@ -163,6 +162,7 @@
     .cam-guide-frame.scanning { border-color: #38bdf8; }
     .cam-guide-frame.success { border-color: #10b981; box-shadow: 0 0 0 9999px rgba(6, 78, 59, 0.55); transform: scale(1.02); }
     .cam-guide-frame.warning { border-color: #f59e0b; }
+    .cam-guide-frame.danger { border-color: #ef4444; }
 
     .cam-laser-line {
       position: absolute;
@@ -183,7 +183,7 @@
       top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       color: #fff;
       padding: 7px 15px;
       border-radius: 999px;
@@ -195,7 +195,11 @@
       max-width: 94vw;
       overflow: hidden;
       text-overflow: ellipsis;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
+    .cam-status-pill.pill-success { background: rgba(6, 95, 70, 0.96); border-color: #34d399; }
+    .cam-status-pill.pill-warning { background: rgba(146, 64, 14, 0.96); border-color: #fbbf24; }
+    .cam-status-pill.pill-danger { background: rgba(153, 27, 27, 0.96); border-color: #f87171; }
 
     .live-cam-bottombar {
       padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
@@ -366,13 +370,19 @@
     </div>
 
     <div class="sidebar-controls">
-      <!-- NHIỆM VỤ 1: EDGE-OCR QUÉT LIÊN TỤC KHÔNG ĐỘ TRỄ MẠNG -->
+      <!-- NHIỆM VỤ 1: EDGE-OCR QUÉT LIÊN TỤC & TỰ NẠP DANH SÁCH CHỜ -->
       <div class="scan-mission-card mission-extract">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Edge-OCR Tức Thì</span>
-          <span id="edgeEngineBadge" class="text-primary fw-bold" style="font-size: 0.66rem;">Đọc tại máy ~0.2s/phiếu</span>
+          <span class="mission-badge bg-primary text-white">Nhiệm vụ 1 • Trích xuất nhanh</span>
+          <span id="edgeEngineBadge" class="text-primary fw-bold" style="font-size: 0.66rem;">Edge-OCR ~0.2s/phiếu</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Quét Liên Tục Số Phiếu Nhập / Xuất</div>
+        <div class="form-check form-switch mt-1 mb-0">
+          <input class="form-check-input" type="checkbox" id="chkAutoQueueExtract" checked>
+          <label class="form-check-label text-secondary fw-semibold" for="chkAutoQueueExtract" style="font-size: 0.69rem;">
+            Tự động nạp thẳng vào DS chờ thu hồi khi bấm Xong
+          </label>
+        </div>
         <div class="mission-actions-grid">
           <button type="button" class="btn btn-sm fw-bold text-white d-flex align-items-center justify-content-center gap-1"
             style="background: linear-gradient(135deg, #002b5b, #0a4280); border-radius: 8px; min-height: 38px; font-size: 0.73rem;"
@@ -389,11 +399,11 @@
         </div>
       </div>
 
-      <!-- NHIỆM VỤ 2: QUÉT TRUY XUẤT & TÍCH HOÀN THÀNH -->
+      <!-- NHIỆM VỤ 2: ĐỐI CHIẾU TOÀN CỤC MỌI NGÀY & TỰ ĐỘNG TÍCH -->
       <div class="scan-mission-card mission-auto mb-1">
         <div class="d-flex justify-content-between align-items-center">
-          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Đối chiếu nhanh</span>
-          <span class="text-muted" style="font-size: 0.67rem;">Quét hàng loạt & đồng bộ 1 lần</span>
+          <span class="mission-badge bg-success text-white">Nhiệm vụ 2 • Đối chiếu đa ngày</span>
+          <span class="text-success fw-bold" style="font-size: 0.66rem;">Tự khớp mọi ngày đang chờ</span>
         </div>
         <div class="fw-bold text-dark mt-1" style="font-size: 0.78rem;">Scan Truy Xuất & Tích Hoàn Thành</div>
         <div class="mission-actions-grid">
@@ -546,12 +556,12 @@
   </main>
 </div>
 
-<!-- OVERLAY CAMERA EDGE-OCR QUÉT HÀNG LOẠT KHÔNG ĐỘ TRỄ -->
+<!-- OVERLAY CAMERA EDGE-OCR QUÉT HÀNG LOẠT ĐỐI CHIẾU TOÀN CỤC -->
 <div id="liveCamOverlay" class="live-cam-overlay">
   <div id="liveCamTopbar" class="live-cam-topbar mode-auto">
     <div>
       <div id="camModeTitle" class="fw-bold" style="font-size: 0.9rem;"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> QUÉT SỐ PHIẾU TỨC THÌ</div>
-      <div id="camModeSubtitle" style="font-size: 0.73rem; opacity: 0.88;">Ngày <span id="camTargetDateLabel">--/--/----</span></div>
+      <div id="camModeSubtitle" style="font-size: 0.73rem; opacity: 0.88;">Đang tải...</div>
     </div>
     <div class="d-flex gap-2">
       <button id="btnCamTorch" type="button" class="btn btn-sm btn-outline-light d-none" onclick="toggleCameraTorch()"><i class="bi bi-lightning-charge-fill"></i> Đèn</button>
@@ -569,11 +579,11 @@
 
   <div class="live-cam-bottombar">
     <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.75rem;">
-      <span id="camFooterHint" class="text-info fw-semibold"><i class="bi bi-123 me-1"></i>Đã đọc (<span id="camSessionCount">0</span>):</span>
+      <span id="camFooterHint" class="text-info fw-semibold"><i class="bi bi-123 me-1"></i>Đã xử lý (<span id="camSessionCount">0</span>):</span>
       <span id="camSpeedBadge" class="badge bg-dark border border-secondary text-warning">Edge-OCR sẵn sàng</span>
     </div>
     <div id="camRecentChips" class="cam-recent-chips mb-2">
-      <span class="text-muted small">Lướt liên tục qua vùng số phiếu (49.../50...) — không cần đợi server...</span>
+      <span class="text-muted small">Lướt liên tục qua vùng số phiếu (49.../50...) — tự khớp mọi ngày...</span>
     </div>
     <div class="d-flex justify-content-center align-items-center">
       <button id="btnManualShutter" type="button" class="btn-shutter-circle" onclick="manualForceCaptureFrame()" title="Quét ngay khung hiện tại">
@@ -710,7 +720,7 @@
   }
 
   /* ==========================================================================
-     KIẾN TRÚC EDGE-OCR ĐÃ SỬA LỖI BẮT CHÍNH XÁC DÃY SỐ 49.../50...
+     KIẾN TRÚC EDGE-OCR CHẠY TRỰC TIẾP TRÊN THIẾT BỊ (TESSERACT WASM WORKER)
      ========================================================================== */
   let edgeOcrWorker = null;
   let edgeWorkerReadyPromise = null;
@@ -739,14 +749,12 @@
     return edgeWorkerReadyPromise;
   }
 
-  // Bắt mọi chuỗi 10 chữ số bắt đầu bằng 49 hoặc 50 (không bị trượt nếu dính dấu hai chấm hoặc chữ cái)
   function extractSapCodesFromDigitsText(rawText) {
     const cleanText = String(rawText || '');
     const matches = cleanText.match(/(49|50)\d{8}/g) || [];
     return Array.from(new Set(matches));
   }
 
-  // Tính toán chính xác vùng hiển thị thực tế trên màn hình (khắc phục lỗi object-fit: cover trên iPhone dọc)
   function prepareHighContrastCropCanvas(sourceElement, isVideo) {
     const sw = isVideo ? (sourceElement.videoWidth || 1280) : sourceElement.width;
     const sh = isVideo ? (sourceElement.videoHeight || 720) : sourceElement.height;
@@ -762,7 +770,6 @@
 
       let visW = sw, visH = sh, offX = 0, offY = 0;
       if (videoRatio > dispRatio) {
-        // Video bị crop 2 bên trái/phải khi hiển thị dọc trên iPhone
         visW = Math.round(sh * dispRatio);
         offX = Math.round((sw - visW) / 2);
       } else {
@@ -770,14 +777,12 @@
         offY = Math.round((sh - visH) / 2);
       }
 
-      // Khớp đúng 88% rộng x 28% cao quanh tâm khung ngắm
       cropW = Math.round(visW * 0.90);
       cropH = Math.round(visH * 0.28);
       cropX = offX + Math.round((visW - cropW) / 2);
       cropY = offY + Math.round((visH - cropH) / 2);
     }
 
-    // Phóng to nét chữ lên chuẩn 1100px để Tesseract đọc chính xác 100% số in mảnh
     const TARGET_W = 1100;
     const scale = Math.min(2.2, Math.max(1.0, TARGET_W / Math.max(1, cropW)));
     const outW = Math.round(cropW * scale);
@@ -789,7 +794,6 @@
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(sourceElement, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
 
-    // Tăng tương phản nhị phân mềm (Adaptive contrast) giữ rõ nét chữ số đen
     const imgData = ctx.getImageData(0, 0, outW, outH);
     const d = imgData.data;
     let sum = 0;
@@ -810,7 +814,7 @@
   }
 
   /* ==========================================================================
-     CAMERA QUÉT HÀNG LOẠT KHÔNG ĐỘ TRỄ + CLOUD FALLBACK TỰ ĐỘNG
+     CAMERA QUÉT HÀNG LOẠT ĐỐI CHIẾU TOÀN CỤC ĐA NGÀY + PHẢN HỒI TỪNG TỜ
      ========================================================================== */
   let currentCamMode = 'AUTO_COMPLETE';
   let liveStream = null;
@@ -820,7 +824,11 @@
   let missesSinceLastHit = 0;
   let torchEnabled = false;
   let sessionScannedSet = new Set();
+  let lastNotifiedCode = '';
+  let lastNotifiedTime = 0;
   let autoCompletePendingBatch = [];
+  let sessionNewExtractedBatch = [];
+  let lastMatchedDateInSession = null;
 
   function playScanFeedback(type) {
     try {
@@ -830,16 +838,18 @@
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.type = 'sine';
-      osc.frequency.value = type === 'SUCCESS' ? 1320 : 340;
+      osc.frequency.value = type === 'SUCCESS' ? 1320 : (type === 'WARN' ? 680 : 320);
       gain.gain.setValueAtTime(0.22, ctx.currentTime);
       osc.start();
-      osc.stop(ctx.currentTime + (type === 'SUCCESS' ? 0.09 : 0.18));
+      osc.stop(ctx.currentTime + (type === 'SUCCESS' ? 0.09 : 0.16));
       if (navigator.vibrate) navigator.vibrate(type === 'SUCCESS' ? 65 : [45, 35, 45]);
     } catch (e) {}
   }
 
-  function updateCamStatusUI(text, frameState) {
-    document.getElementById('camStatusPill').innerText = text;
+  function updateCamStatusUI(text, frameState, pillVariant) {
+    const pill = document.getElementById('camStatusPill');
+    pill.innerText = text;
+    pill.className = 'cam-status-pill' + (pillVariant ? (' pill-' + pillVariant) : '');
     const frame = document.getElementById('camGuideFrame');
     frame.className = 'cam-guide-frame ' + (frameState || 'scanning');
   }
@@ -852,29 +862,26 @@
 
     if (currentCamMode === 'EXTRACT') {
       topbar.className = 'live-cam-topbar mode-extract';
-      titleEl.innerHTML = '<i class="bi bi-lightning-charge-fill text-warning me-1"></i> NHIỆM VỤ 1: QUÉT HÀNG LOẠT TỨC THÌ';
-      subEl.innerHTML = 'Ngày <span class="fw-bold">' + selectedDate + '</span> • Tổng đã đọc: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu';
+      titleEl.innerHTML = '<i class="bi bi-lightning-charge-fill text-warning me-1"></i> NHIỆM VỤ 1: QUÉT HÀNG LOẠT';
+      subEl.innerHTML = 'Đích nạp: <span class="fw-bold">' + selectedDate + '</span> • Đã lấy: <span class="fw-bold text-warning">' + ocrExtractedList.length + '</span> phiếu';
       document.getElementById('camSessionCount').innerText = ocrExtractedList.length;
     } else {
       topbar.className = 'live-cam-topbar mode-auto';
-      titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: ĐỐI CHIẾU HÀNG LOẠT';
-      const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
-      const missingCount = dayDocs.filter(function(d) { return d.trangThai !== 'ĐÃ THU HỒI' && d.trangThai !== 'ĐÃ HỦY'; }).length;
-      subEl.innerHTML = 'Ngày <span class="fw-bold">' + selectedDate + '</span> • Còn thiếu: <span class="fw-bold text-warning">' + missingCount + '</span> phiếu';
+      titleEl.innerHTML = '<i class="bi bi-upc-scan text-warning me-1"></i> NHIỆM VỤ 2: ĐỐI CHIẾU TOÀN CỤC';
+      const totalMissingAllDays = allControlDocs.filter(function(d) {
+        return d.trangThai !== 'ĐÃ THU HỒI' && d.trangThai !== 'ĐÃ HỦY';
+      }).length;
+      subEl.innerHTML = 'Còn thiếu toàn bộ các ngày: <span class="fw-bold text-warning">' + totalMissingAllDays + '</span> phiếu • Phiên này: <span class="fw-bold text-info">' + autoCompletePendingBatch.length + '</span>';
       document.getElementById('camSessionCount').innerText = autoCompletePendingBatch.length;
     }
   }
 
   async function openSmartLiveCamera(mode) {
     currentCamMode = mode || 'AUTO_COMPLETE';
-    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
 
-    if (currentCamMode === 'AUTO_COMPLETE') {
-      const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
-      if (dayDocs.length === 0) {
-        showToast('Ngày ' + selectedDate + ' chưa có phiếu nào trong danh sách! Hãy dùng Nhiệm vụ 1 quét & bấm "Nạp vào DS chờ thu hồi" trước.', false);
-        return;
-      }
+    if (currentCamMode === 'AUTO_COMPLETE' && allControlDocs.length === 0) {
+      showToast('Hệ thống chưa có phiếu nào trong danh sách chờ! Hãy dùng Nhiệm vụ 1 để quét nạp phiếu hoặc tải file Excel SAP trước.', false);
+      return;
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -917,13 +924,17 @@
 
       sessionScannedSet = new Set(ocrExtractedList.map(function(i) { return i.soPhieu; }));
       autoCompletePendingBatch = [];
+      sessionNewExtractedBatch = [];
+      lastMatchedDateInSession = null;
+      lastNotifiedCode = '';
+      lastNotifiedTime = 0;
       isEdgeProcessingFrame = false;
       isCloudFallbackRunning = false;
       missesSinceLastHit = 0;
       document.getElementById('camRecentChips').innerHTML = '';
       refreshCamHeaderCounts();
       document.getElementById('camSpeedBadge').innerText = edgeOcrWorker ? 'Edge-OCR sẵn sàng' : 'Cloud-OCR';
-      updateCamStatusUI('Đặt dòng "Số phiếu (No.): 49..." vào giữa khung', 'scanning');
+      updateCamStatusUI('Đưa dòng "Số phiếu (No.): 49..." vào giữa khung', 'scanning');
 
       camScanTimer = setInterval(runEdgeOcrFrameTick, 240);
     } catch (err) {
@@ -944,26 +955,36 @@
     document.getElementById('liveCamOverlay').classList.remove('active');
 
     if (currentCamMode === 'EXTRACT' && ocrExtractedList.length > 0) {
-      renderOcrTable();
-      const wrap = document.getElementById('ocrResultWrapper');
-      wrap.classList.remove('d-none');
-      wrap.classList.add('d-flex');
-      showToast('Đã trích xuất nhanh ' + ocrExtractedList.length + ' số phiếu!');
-    } else if (currentCamMode === 'AUTO_COMPLETE' && autoCompletePendingBatch.length > 0) {
-      const batchCodes = Array.from(new Set(autoCompletePendingBatch));
-      showToast('Đang đồng bộ ' + batchCodes.length + ' phiếu đã thu hồi...');
-      try {
-        const updatedList = await callBackend('updateControlDocStatus', {
-          soPhieuList: batchCodes,
-          actionType: 'THU_HOI'
-        });
-        if (updatedList) {
-          allControlDocs = updatedList;
-          renderControlCards();
+      const autoQueue = document.getElementById('chkAutoQueueExtract')?.checked;
+      if (autoQueue && sessionNewExtractedBatch.length > 0) {
+        await submitOcrAsPendingQueue(true);
+      } else {
+        renderOcrTable();
+        const wrap = document.getElementById('ocrResultWrapper');
+        wrap.classList.remove('d-none');
+        wrap.classList.add('d-flex');
+        showToast('Đã trích xuất nhanh ' + ocrExtractedList.length + ' số phiếu!');
+      }
+    } else if (currentCamMode === 'AUTO_COMPLETE') {
+      if (lastMatchedDateInSession) {
+        rebuildMergedDatesAndDropdown(lastMatchedDateInSession);
+      }
+      if (autoCompletePendingBatch.length > 0) {
+        const batchCodes = Array.from(new Set(autoCompletePendingBatch));
+        showToast('Đang đồng bộ ' + batchCodes.length + ' phiếu đã thu hồi...');
+        try {
+          const updatedList = await callBackend('updateControlDocStatus', {
+            soPhieuList: batchCodes,
+            actionType: 'THU_HOI'
+          });
+          if (updatedList) {
+            allControlDocs = updatedList;
+            renderControlCards();
+          }
+          showToast('Đã hoàn tất đồng bộ ' + batchCodes.length + ' phiếu!');
+        } catch (e) {
+          showToast('Lỗi đồng bộ: ' + e.message, false);
         }
-        showToast('Đã hoàn tất đồng bộ ' + batchCodes.length + ' phiếu!');
-      } catch (e) {
-        showToast('Lỗi đồng bộ: ' + e.message, false);
       }
     }
   }
@@ -1012,14 +1033,12 @@
         handleDetectedSapCodes(foundCodes);
       } else {
         missesSinceLastHit++;
-        // Nếu Edge-OCR quét 7 nhịp (~2 giây) chưa ra do giấy mờ/nhòe, tự kích hoạt 1 luồng Cloud-OCR song song
         if (missesSinceLastHit >= 7 && !isCloudFallbackRunning) {
           missesSinceLastHit = 0;
           triggerCloudRescueOnce(croppedCanvas);
         }
       }
     } catch (e) {
-      // Bỏ qua lỗi khung hình lẻ
     } finally {
       isEdgeProcessingFrame = false;
     }
@@ -1050,6 +1069,7 @@
   function manualForceCaptureFrame() {
     const video = document.getElementById('liveCamVideo');
     if (video && video.readyState >= 2) {
+      lastNotifiedCode = '';
       const c = prepareHighContrastCropCanvas(video, true);
       runEdgeOcrFrameTick();
       if (!isCloudFallbackRunning) triggerCloudRescueOnce(c);
@@ -1057,7 +1077,7 @@
   }
 
   function handleDetectedSapCodes(codes) {
-    const selectedDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
+    const now = Date.now();
 
     if (currentCamMode === 'EXTRACT') {
       let newlyAdded = [];
@@ -1065,11 +1085,13 @@
         if (!sessionScannedSet.has(code)) {
           sessionScannedSet.add(code);
           const loai = inferDocTypeFromCode(code, '');
-          ocrExtractedList.push({
+          const itemObj = {
             soPhieu: code,
             loaiPhieu: loai,
             trangThai: ''
-          });
+          };
+          ocrExtractedList.push(itemObj);
+          sessionNewExtractedBatch.push(itemObj);
           newlyAdded.push(code + ' (' + (loai.includes('Nhập') ? 'N' : 'X') + ')');
         }
       });
@@ -1077,46 +1099,72 @@
       if (newlyAdded.length > 0) {
         playScanFeedback('SUCCESS');
         refreshCamHeaderCounts();
-        updateCamStatusUI('ĐÃ ĐỌC: ' + newlyAdded.join(', ') + ' • Lướt tiếp!', 'success');
+        updateCamStatusUI('ĐÃ ĐỌC: ' + newlyAdded.join(', ') + ' • Lướt tiếp!', 'success', 'pill-success');
         prependCamChip(newlyAdded.join(', '), 'bg-primary');
         setTimeout(function() {
           const frame = document.getElementById('camGuideFrame');
           if (frame) frame.className = 'cam-guide-frame scanning';
         }, 350);
+      } else {
+        const dupCode = codes[0];
+        if (dupCode && (dupCode !== lastNotifiedCode || now - lastNotifiedTime > 1800)) {
+          lastNotifiedCode = dupCode;
+          lastNotifiedTime = now;
+          updateCamStatusUI('Số ' + dupCode + ' đã có trong lượt quét này', 'scanning', '');
+        }
       }
     } else {
-      const dayDocs = allControlDocs.filter(function(d) { return d.ngay === selectedDate; });
+      // ĐỐI CHIẾU TOÀN CỤC TRÊN TẤT CẢ CÁC NGÀY (KHÔNG KHÓA 1 NGÀY)
       let matchedNow = [];
 
       codes.forEach(function(code) {
-        const targetDoc = dayDocs.find(function(d) { return String(d.soPhieu).trim() === code; });
+        const targetDoc = allControlDocs.find(function(d) { return String(d.soPhieu).trim() === code; });
+
         if (!targetDoc) {
-          if (!sessionScannedSet.has('ERR_' + code)) {
-            sessionScannedSet.add('ERR_' + code);
+          if (code !== lastNotifiedCode || now - lastNotifiedTime > 1600) {
+            lastNotifiedCode = code;
+            lastNotifiedTime = now;
             playScanFeedback('ERROR');
-            updateCamStatusUI('Phiếu ' + code + ' không thuộc DS ngày ' + selectedDate, 'warning');
-          }
-          return;
-        }
-        if (targetDoc.trangThai === 'ĐÃ THU HỒI') {
-          if (!sessionScannedSet.has('DONE_' + code)) {
-            sessionScannedSet.add('DONE_' + code);
-            updateCamStatusUI('Phiếu ' + code + ' đã hoàn thành trước đó', 'scanning');
+            updateCamStatusUI('Chưa có trong hệ thống: ' + code, 'danger', 'pill-danger');
           }
           return;
         }
 
+        if (targetDoc.trangThai === 'ĐÃ THU HỒI') {
+          if (code !== lastNotifiedCode || now - lastNotifiedTime > 1600) {
+            lastNotifiedCode = code;
+            lastNotifiedTime = now;
+            playScanFeedback('WARN');
+            updateCamStatusUI('Phiếu ' + code + ' (' + targetDoc.ngay + ') đã thu hồi trước đó', 'warning', 'pill-warning');
+          }
+          return;
+        }
+
+        if (targetDoc.trangThai === 'ĐÃ HỦY') {
+          if (code !== lastNotifiedCode || now - lastNotifiedTime > 1600) {
+            lastNotifiedCode = code;
+            lastNotifiedTime = now;
+            playScanFeedback('WARN');
+            updateCamStatusUI('Phiếu ' + code + ' đã được đánh dấu HỦY', 'warning', 'pill-warning');
+          }
+          return;
+        }
+
+        // Khớp phiếu đang chờ thu hồi -> Tích hoàn thành ngay lập tức
         targetDoc.trangThai = 'ĐÃ THU HỒI';
         targetDoc.gioThuHoi = new Date().toTimeString().slice(0, 5);
         autoCompletePendingBatch.push(code);
-        matchedNow.push(code);
+        lastMatchedDateInSession = targetDoc.ngay;
+        matchedNow.push(code + ' [' + targetDoc.ngay + ']');
       });
 
       if (matchedNow.length > 0) {
+        lastNotifiedCode = codes[0];
+        lastNotifiedTime = now;
         playScanFeedback('SUCCESS');
         renderControlCards();
         refreshCamHeaderCounts();
-        updateCamStatusUI('ĐÃ TÍCH XONG: ' + matchedNow.join(', ') + ' • Lướt tiếp!', 'success');
+        updateCamStatusUI('ĐÃ TÍCH XONG: ' + matchedNow.join(', ') + ' • Lướt tiếp!', 'success', 'pill-success');
         prependCamChip(matchedNow.join(', ') + ' ✓', 'bg-success');
         setTimeout(function() {
           const frame = document.getElementById('camGuideFrame');
@@ -1330,14 +1378,14 @@
     }).join('');
   }
 
-  function submitOcrAsPendingQueue() {
+  async function submitOcrAsPendingQueue(isAutoFromCam) {
     if (!ocrExtractedList.length) {
-      showToast('Chưa có số phiếu nào được trích xuất!', false);
+      if (!isAutoFromCam) showToast('Chưa có số phiếu nào được trích xuất!', false);
       return;
     }
     const targetDate = document.getElementById('kpiDateSelect').value || getTodayDDMMYYYY();
     const btn = document.getElementById('btnAddPendingOcr');
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
 
     const payload = ocrExtractedList.map(function(i) {
       return {
@@ -1348,17 +1396,18 @@
       };
     });
 
-    callBackend('syncDocsToControlSheet', payload).then(function(list) {
+    try {
+      const list = await callBackend('syncDocsToControlSheet', payload);
       allControlDocs = list || [];
       rebuildMergedDatesAndDropdown(targetDate);
       renderControlCards();
       closeOcrBox();
       showToast('Đã nạp ' + payload.length + ' số phiếu vào DS chờ thu hồi ngày ' + targetDate + '!');
-    }).catch(function(err) {
+    } catch (err) {
       showToast('Lỗi nạp danh sách: ' + err.message, false);
-    }).finally(function() {
-      btn.disabled = false;
-    });
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   function submitOcrResults() {
@@ -1520,7 +1569,7 @@
     const allDates = Object.keys(mergedGroupedByDate).sort(function(a, b) { return dateToSortKey(a) - dateToSortKey(b); });
     const dateSelect = document.getElementById('kpiDateSelect');
     const prevVal = dateSelect.value;
-    const descDates = allDates.slice().reverse().slice(0, 10);
+    const descDates = allDates.slice().reverse().slice(0, 15);
     dateSelect.innerHTML = descDates.map(function(d) { return '<option value="' + d + '">' + d + '</option>'; }).join('');
     dateSelect.value = (preferredDate && descDates.includes(preferredDate))
       ? preferredDate
